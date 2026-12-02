@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智讯AI员工 · 中转 API 配置</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e5e7eb; --text:#1f2328; --muted:#6b7280; --brand:#2563eb; --ok:#15803d; --err:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:720px; margin:0 auto; padding:40px 20px 60px; }
+  h1 { font-size:20px; font-weight:500; margin:0 0 6px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 24px; line-height:1.6; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px 24px; }
+  .row { margin-bottom:16px; }
+  label { display:block; font-size:13px; font-weight:500; margin-bottom:6px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:5px; line-height:1.5; }
+  input[type=text], input[type=password], input[type=number], select {
+    width:100%; padding:9px 11px; font-size:13px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--text); outline:none;
+  }
+  input:focus, select:focus { border-color:var(--brand); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .switch { display:flex; align-items:center; gap:10px; }
+  .switch input { width:16px; height:16px; }
+  .actions { display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
+  button { padding:9px 18px; font-size:13px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--brand); border-color:var(--brand); color:#fff; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  #status { margin-top:16px; padding:11px 14px; border-radius:8px; font-size:13px; line-height:1.6; display:none; }
+  #status.ok { display:block; background:#f0fdf4; color:var(--ok); border:1px solid #bbf7d0; }
+  #status.err { display:block; background:#fef2f2; color:var(--err); border:1px solid #fecaca; }
+  #status.info { display:block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+  code { background:#f3f4f6; padding:1px 5px; border-radius:4px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>中转 API 配置</h1>
+  <p class="sub">把智讯AI员工的 AI 能力接到你自己的中转站（OpenAI 兼容接口）。保存后立即生效，无需重启服务。</p>
+
+  <div class="card">
+    <div class="row switch">
+      <input type="checkbox" id="enabled">
+      <label for="enabled" style="margin:0">启用中转 API</label>
+    </div>
+
+    <div class="row">
+      <label for="baseUrl">Base URL</label>
+      <input type="text" id="baseUrl" placeholder="https://your-relay.com/v1">
+      <div class="hint">填到 <code>/v1</code> 为止。例如 <code>https://api.xxx.com/v1</code>。系统会自动拼接 <code>/chat/completions</code>。</div>
+    </div>
+
+    <div class="row">
+      <label for="apiKey">API Key</label>
+      <input type="password" id="apiKey" placeholder="sk-...">
+      <div class="hint">保存在本机 <code>local-site/data/ai-config.json</code>，不会上传任何地方。</div>
+    </div>
+
+    <div class="grid">
+      <div class="row">
+        <label for="chatModel">对话模型</label>
+        <input type="text" id="chatModel" placeholder="gpt-4o-mini">
+      </div>
+      <div class="row">
+        <label for="imageModel">生图模型</label>
+        <input type="text" id="imageModel" placeholder="dall-e-3">
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="row">
+        <label for="visionModel">视觉模型</label>
+        <input type="text" id="visionModel" placeholder="gpt-4o">
+      </div>
+      <div class="row">
+        <label for="maxTokens">单次最大 Token</label>
+        <input type="number" id="maxTokens" placeholder="4096">
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="chatPath">对话接口路径</label>
+      <input type="text" id="chatPath" placeholder="/chat/completions">
+      <div class="hint">多数中转是 <code>/chat/completions</code>；如果你的不一样再改。</div>
+    </div>
+
+    <div class="row">
+      <label for="imagePath">生图接口路径</label>
+      <input type="text" id="imagePath" placeholder="/images/generations">
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="save">保存配置</button>
+      <button id="test">测试连接</button>
+      <button id="back">返回工作台</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+const fields = ['enabled','baseUrl','apiKey','chatModel','imageModel','visionModel','maxTokens','chatPath','imagePath']
+
+function setStatus(type, text) {
+  const el = $('status')
+  el.className = type
+  el.textContent = text
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/local/ai-config', { method: 'GET' })
+    const j = await r.json()
+    const d = j.data || {}
+    $('enabled').checked = !!d.enabled
+    $('baseUrl').value = d.baseUrl || ''
+    $('apiKey').value = d.apiKey || ''
+    $('chatModel').value = d.chatModel || ''
+    $('imageModel').value = d.imageModel || ''
+    $('visionModel').value = d.visionModel || ''
+    $('maxTokens').value = d.maxTokens || 4096
+    $('chatPath').value = d.chatPath || '/chat/completions'
+    $('imagePath').value = d.imagePath || '/images/generations'
+    if (d.hasKey) setStatus('info', '已保存 API Key：' + d.apiKey + '（输入新值可替换，留空保持不变）')
+  } catch (e) {
+    setStatus('err', '读取配置失败：' + e.message)
+  }
+}
+
+function collect() {
+  return {
+    enabled: $('enabled').checked,
+    baseUrl: $('baseUrl').value.trim(),
+    apiKey: $('apiKey').value.trim(),
+    chatModel: $('chatModel').value.trim(),
+    imageModel: $('imageModel').value.trim(),
+    visionModel: $('visionModel').value.trim(),
+    maxTokens: Number($('maxTokens').value) || 4096,
+    chatPath: $('chatPath').value.trim() || '/chat/completions',
+    imagePath: $('imagePath').value.trim() || '/images/generations'
+  }
+}
+
+$('save').onclick = async () => {
+  const btn = $('save'); btn.disabled = true
+  setStatus('info', '正在保存…')
+  try {
+    const r = await fetch('/api/local/ai-config', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(collect())
+    })
+    const j = await r.json()
+    if (j.success) setStatus('ok', '保存成功。现在可以点「测试连接」验证。')
+    else setStatus('err', j.message || '保存失败')
+  } catch (e) { setStatus('err', '保存失败：' + e.message) }
+  btn.disabled = false
+}
+
+$('test').onclick = async () => {
+  const btn = $('test'); btn.disabled = true
+  setStatus('info', '正在请求中转站…')
+  try {
+    const r = await fetch('/api/local/ai-test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    const j = await r.json()
+    if (j.success) setStatus('ok', '连接成功（' + (j.data.ms || 0) + 'ms）模型：' + (j.data.model || '-') + (j.data.reply ? '，回复：' + j.data.reply : ''))
+    else setStatus('err', '连接失败：' + (j.message || '未知错误'))
+  } catch (e) { setStatus('err', '连接失败：' + e.message) }
+  btn.disabled = false
+}
+
+$('back').onclick = () => { location.href = 'http://127.0.0.1:8791/workbench' }
+
+load()
+</script>
+</body>
+</html>

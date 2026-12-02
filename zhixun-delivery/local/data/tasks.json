@@ -1,0 +1,38 @@
+[
+  {
+    "id": "t1",
+    "title": "批量发送新品通知",
+    "agent": "获客助手",
+    "status": "running",
+    "progress": 68,
+    "total": 500,
+    "createdAt": 1795513907305
+  },
+  {
+    "id": "t2",
+    "title": "朋友圈定时发布（第 3 条）",
+    "agent": "朋友圈运营",
+    "status": "pending",
+    "progress": 0,
+    "total": 1,
+    "createdAt": 1795512107305
+  },
+  {
+    "id": "t3",
+    "title": "客户标签批量整理",
+    "agent": "客服接待",
+    "status": "done",
+    "progress": 120,
+    "total": 120,
+    "createdAt": 1795429307305
+  },
+  {
+    "id": "t4",
+    "title": "群消息关键词巡检",
+    "agent": "群管理",
+    "status": "failed",
+    "progress": 12,
+    "total": 100,
+    "createdAt": 1795342907305
+  }
+]

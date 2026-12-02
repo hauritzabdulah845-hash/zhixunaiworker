@@ -1,0 +1,9 @@
+{
+  "file": "ZhixunAIEmployeeSetup-1.0.0-d8fa10.exe",
+  "version": "1.0.0",
+  "center": "http://127.0.0.1:8787",
+  "size": 95917141,
+  "sha256": "04e508ac04345c8bf3022621d2c8ad182f058b4499f7207ea62f73e9bfee5c9d",
+  "builtAt": "2026-11-25T08:30:55.500Z",
+  "note": "先启动本机业务服务（8791）与交付中心（8787）；双击安装包解压后，运行解压目录中的 install.cmd 完成自动安装。"
+}

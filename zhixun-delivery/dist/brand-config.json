@@ -1,0 +1,18 @@
+{
+  "id": "zhixun",
+  "appId": "com.zhixun.ai-employee",
+  "companyName": "智讯科技",
+  "companyShortName": "智讯科技",
+  "logo": "",
+  "tel": "",
+  "email": "",
+  "project": 1,
+  "name": "智讯AI员工",
+  "product": "zhixun-ai-employee",
+  "publishUrl": "http://127.0.0.1:8787/api/update/download",
+  "upgradeUrl": "http://127.0.0.1:8787",
+  "env": {
+    "rendererUrl": "http://127.0.0.1:8791",
+    "baseUrl": "http://127.0.0.1:8791/api"
+  }
+}

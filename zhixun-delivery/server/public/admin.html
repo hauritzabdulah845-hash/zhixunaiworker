@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智讯科技 · 交付中心</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1f2329;--muted:#6b7280;--line:#e5e7eb;--brand:#2563eb;--ok:#0f6e56;--warn:#993c1d;--danger:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:12px}
+header h1{font-size:16px;font-weight:600;margin:0}
+header .sp{flex:1}
+.wrap{max-width:1180px;margin:24px auto;padding:0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.stat b{font-size:26px;font-weight:600;display:block;color:var(--brand)}
+.stat span{color:var(--muted);font-size:13px}
+h2{font-size:15px;font-weight:600;margin:0 0 14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:#eef2ff;color:#3730a3}
+tag.ok{background:#e1f5ee;color:#085041}
+tag.warn{background:#faecdf;color:#993c1d}
+tag.no{background:#fcebeb;color:#991b1b}
+button{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.sm{padding:4px 10px;font-size:12px}
+button.danger{background:#fff;color:var(--danger);border:1px solid #f3b5b5}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+.form label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+pre{background:#f3f4f6;border-radius:8px;padding:12px;overflow:auto;font-size:12px;max-height:260px}
+.msg{padding:10px 14px;border-radius:8px;margin-bottom:14px;display:none}
+.msg.show{display:block}
+.msg.err{background:#fcebeb;color:#991b1b}
+.msg.ok{background:#e1f5ee;color:#085041}
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{background:#fff;color:var(--muted);border:1px solid var(--line)}
+.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hide{display:none}
+code{background:#f3f4f6;padding:2px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>智讯科技 · 交付中心</h1><span class="sp"></span>
+<span id="who" style="color:var(--muted);font-size:13px"></span>
+<button class="ghost sm" id="logout">退出</button>
+</header>
+
+<div id="loginView" class="wrap">
+<div class="card" style="max-width:380px;margin:60px auto">
+<h2>管理员登录</h2>
+<div class="msg err" id="loginErr"></div>
+<label>口令</label><input id="pwd" type="password" placeholder="首次口令见服务端启动日志">
+<div style="margin-top:14px"><button id="loginBtn" style="width:100%">登录</button></div>
+</div>
+</div>
+
+<div id="mainView" class="wrap hide">
+<div class="msg" id="msg"></div>
+<div class="grid" id="stats"></div>
+<div class="tabs">
+<button data-tab="tenants" class="on">租户授权</button>
+<button data-tab="devices">设备</button>
+<button data-tab="releases">版本与灰度</button>
+<button data-tab="config">品牌与端点</button>
+<button data-tab="audit">审计日志</button>
+</div>
+
+<div class="card" id="tab-tenants">
+<h2>新增 / 更新租户</h2>
+<div class="form">
+<div><label>租户 ID</label><input id="tId" placeholder="zhixun-kh001"></div>
+<div><label>客户名称</label><input id="tName" placeholder="某某有限公司"></div>
+<div><label>设备上限</label><input id="tLimit" type="number" value="1" min="1"></div>
+<div><label>到期时间</label><input id="tExp" type="date"></div>
+<div><label>联系人</label><input id="tContact"></div>
+<div><label>功能开关（逗号分隔）</label><input id="tFeat" placeholder="chat,customer,task"></div>
+<div><button id="tSave">保存租户</button></div>
+</div>
+<h2 style="margin-top:22px">租户列表</h2>
+<table><thead><tr><th>ID</th><th>名称</th><th>状态</th><th>设备上限</th><th>到期</th><th>功能</th><th></th></tr></thead><tbody id="tenantRows"></tbody></table>
+</div>
+
+<div class="card hide" id="tab-devices">
+<h2>设备列表</h2>
+<table><thead><tr><th>设备码</th><th>租户</th><th>状态</th><th>首次见</th><th>最近活跃</th><th></th></tr></thead><tbody id="deviceRows"></tbody></table>
+</div>
+
+<div class="card hide" id="tab-releases">
+<h2>发布新版本</h2>
+<div class="msg" id="relMsg"></div>
+<div class="form">
+<div><label>版本号</label><input id="rVer" placeholder="1.0.1"></div>
+<div><label>产物类型</label><select id="rType"><option value="asar">asar 热更</option><option value="exe">整包 exe</option></select></div>
+<div><label>通道</label><select id="rChan"><option value="stable">stable</option><option value="beta">beta</option></select></div>
+<div><label>灰度百分比</label><input id="rPct" type="number" value="100" min="0" max="100"></div>
+<div><label>强制更新</label><select id="rForce"><option value="0">否</option><option value="1">是</option></select></div>
+<div><label>文件名（先放入 data/releases）</label><input id="rFile" placeholder="app-1.0.1.asar"></div>
+<div><label>租户白名单（逗号分隔，优先于灰度）</label><input id="rWl"></div>
+<div><label>更新说明</label><input id="rNotes"></div>
+<div><button id="rSave">发布版本</button></div>
+</div>
+<h2 style="margin-top:22px">版本列表</h2>
+<table><thead><tr><th>版本</th><th>通道</th><th>类型</th><th>灰度</th><th>强制</th><th>摘要</th><th></th></tr></thead><tbody id="releaseRows"></tbody></table>
+</div>
+
+<div class="card hide" id="tab-config">
+<h2>品牌与端点</h2>
+<div class="msg" id="cfgMsg"></div>
+<div class="form">
+<div><label>品牌名</label><input id="cBrand"></div>
+<div><label>产品名</label><input id="cProduct"></div>
+<div><label>appId</label><input id="cAppId"></div>
+<div><label>业务界面 URL（rendererUrl）</label><input id="cRenderer"></div>
+<div><label>业务 API（baseUrl）</label><input id="cBase"></div>
+<div><label>升级服务地址</label><input id="cUpdate"></div>
+<div><button id="cSave">保存配置</button></div>
+</div>
+<p style="color:var(--muted);font-size:13px">客户端启动时会从这里拉取品牌与业务端点，无需重打包。</p>
+</div>
+
+<div class="card hide" id="tab-audit">
+<h2>审计日志</h2>
+<pre id="auditBox"></pre>
+</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+let state = null
+
+function msg(id, text, ok) {
+  const el = $(id)
+  el.textContent = text
+  el.className = 'msg show ' + (ok ? 'ok' : 'err')
+  if (ok) setTimeout(() => el.className = 'msg', 3000)
+}
+
+async function api(url, opts) {
+  const r = await fetch(url, opts)
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.message || ('HTTP ' + r.status))
+  return j
+}
+
+async function load() {
+  state = (await api('/api/admin/state')).data
+  $('who').textContent = state.config.brand + ' · 管理员'
+  $('stats').innerHTML = [
+    ['租户数', state.stats.tenants],
+    ['设备数', state.stats.devices],
+    ['活跃设备', state.stats.activeDevices],
+    ['已发布版本', state.stats.releases]
+  ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')
+  $('tenantRows').innerHTML = state.tenants.map(t => `
+    <tr><td><code>${esc(t.id)}</code></td><td>${esc(t.name)}</td>
+    <td>${t.status === 'active' ? '<tag class="ok">正常</tag>' : '<tag class="no">停用</tag>'}</td>
+    <td>${t.deviceLimit}</td><td>${t.expiresAt ? new Date(t.expiresAt).toLocaleDateString() : '永久'}</td>
+    <td>${esc((t.features || []).join(',')) || '-'}</td>
+    <td><button class="danger sm" onclick="delTenant('${esc(t.id)}')">删除</button></td></tr>`).join('') || '<tr><td colspan="7">暂无租户</td></tr>'
+  $('deviceRows').innerHTML = state.devices.map(d => `
+    <tr><td><code>${esc(d.deviceId)}</code></td><td>${esc(d.tenantId)}</td>
+    <td>${d.status === 'active' ? '<tag class="ok">正常</tag>' : '<tag class="no">已禁用</tag>'}</td>
+    <td>${new Date(d.firstSeen).toLocaleString()}</td><td>${new Date(d.lastSeen).toLocaleString()}</td>
+    <td><button class="sm" onclick="toggleDevice('${esc(d.deviceId)}','${d.status}')">${d.status === 'active' ? '禁用' : '启用'}</button></td></tr>`).join('') || '<tr><td colspan="6">暂无设备</td></tr>'
+  $('releaseRows').innerHTML = state.releases.map(r => `
+    <tr><td><b>${esc(r.version)}</b></td><td>${esc(r.channel)}</td><td>${esc(r.artifactType)}</td>
+    <td>${r.rolloutPercent}%</td><td>${r.force ? '<tag class="warn">强制</tag>' : '否'}</td>
+    <td><code>${esc(r.sha512)}</code></td>
+    <td><button class="danger sm" onclick="delRelease('${esc(r.id)}')">撤回</button></td></tr>`).join('') || '<tr><td colspan="7">暂无版本</td></tr>'
+  const c = state.config
+  $('cBrand').value = c.brand; $('cProduct').value = c.product; $('cAppId').value = c.appId
+  $('cRenderer').value = c.rendererUrl; $('cBase').value = c.baseUrl; $('cUpdate').value = c.updateEndpoint || ''
+  $('auditBox').textContent = state.audit.map(a => `${new Date(a.at).toLocaleString()}  ${a.action}  ${JSON.stringify(a.detail)}`).join('\n') || '暂无记录'
+}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+
+$('loginBtn').onclick = async () => {
+  try {
+    await api('/api/admin/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:$('pwd').value})})
+    $('loginView').classList.add('hide'); $('mainView').classList.remove('hide')
+    await load()
+  } catch(e) { msg('loginErr', e.message, false) }
+}
+$('logout').onclick = async () => { location.reload() }
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'))
+  b.classList.add('on')
+  document.querySelectorAll('[id^=tab-]').forEach(x => x.classList.add('hide'))
+  $('tab-' + b.dataset.tab).classList.remove('hide')
+})
+
+$('tSave').onclick = async () => {
+  try {
+    const body = {
+      id: $('tId').value.trim(), name: $('tName').value.trim(),
+      deviceLimit: Number($('tLimit').value || 1),
+      expiresAt: $('tExp').value ? new Date($('tExp').value + 'T23:59:59').getTime() : null,
+      contact: $('tContact').value,
+      features: $('tFeat').value.split(',').map(s=>s.trim()).filter(Boolean)
+    }
+    if (!body.id || !body.name) throw new Error('请填写租户 ID 和名称')
+    await api('/api/admin/tenant', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+    msg('msg', '租户已保存', true); await load()
+  } catch(e) { msg('msg', e.message, false) }
+}
+
+window.delTenant = async (id) => {
+  if (!confirm('确认删除租户 ' + id + '？')) return
+  await api('/api/admin/tenant/' + encodeURIComponent(id), {method:'DELETE'})
+  await load()
+}
+window.toggleDevice = async (id, status) => {
+  await api('/api/admin/device/status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({deviceId:id, status: status === 'active' ? 'revoked' : 'active'})})
+  await load()
+}
+window.delRelease = async (id) => {
+  if (!confirm('确认撤回该版本？')) return
+  await api('/api/admin/release/' + encodeURIComponent(id), {method:'DELETE'})
+  await load()
+}
+
+$('rSave').onclick = async () => {
+  try {
+    const body = {
+      version: $('rVer').value.trim(), artifactType: $('rType').value,
+      channel: $('rChan').value, rolloutPercent: Number($('rPct').value),
+      force: Number($('rForce').value), fileName: $('rFile').value.trim(),
+      notes: $('rNotes').value,
+      tenantWhitelist: $('rWl').value.split(',').map(s=>s.trim()).filter(Boolean)
+    }
+    if (!body.version || !body.fileName) throw new Error('请填写版本号和文件名')
+    await api('/api/admin/release', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+    msg('relMsg', '版本已发布', true); await load()
+  } catch(e) { msg('relMsg', e.message, false) }
+}
+
+$('cSave').onclick = async () => {
+  try {
+    const body = {
+      brand: $('cBrand').value, product: $('cProduct').value, appId: $('cAppId').value,
+      rendererUrl: $('cRenderer').value, baseUrl: $('cBase').value, updateEndpoint: $('cUpdate').value
+    }
+    await api('/api/admin/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+    msg('cfgMsg', '配置已保存', true); await load()
+  } catch(e) { msg('cfgMsg', e.message, false) }
+}
+
+api('/api/admin/state').then(() => {
+  $('loginView').classList.add('hide'); $('mainView').classList.remove('hide'); load()
+}).catch(() => {})
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+import{ac as i}from"./index.35ff2bfa.js";import{v as r,N as l}from"./vue-vendor.bd58b332.js";function u(a,n,c=3e4){let e;const o=()=>{try{const t=n();t instanceof Promise&&t.catch(()=>{})}catch(t){}};r(a,t=>{t&&!e?e=setInterval(o,c):!t&&e&&(clearInterval(e),e=void 0)},{immediate:!0});const s=i.onReconnected(o);l(()=>{e&&clearInterval(e),s()})}export{u};

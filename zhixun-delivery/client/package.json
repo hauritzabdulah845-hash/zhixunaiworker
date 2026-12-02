@@ -1,0 +1,14 @@
+{
+  "name": "zhixun-digital-employee",
+  "version": "1.0.0",
+  "description": "智讯科技数字员工客户端",
+  "main": "src/main/index.js",
+  "author": "智讯科技",
+  "scripts": {
+    "dev": "electron .",
+    "build": "node ../scripts/pack.js"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0"
+  }
+}

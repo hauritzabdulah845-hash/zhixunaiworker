@@ -1,0 +1,6 @@
+# 私钥与凭据（切勿提交到公开仓库）
+**/key.pem
+**/secret.key
+
+# 超过 GitHub 100MB 单文件限制的二进制（如需要请用 Git LFS 或网盘分发）
+zhixun-delivery/runtime/ZhixunAIEmployee.exe

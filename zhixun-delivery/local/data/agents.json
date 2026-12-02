@@ -1,0 +1,46 @@
+[
+  {
+    "id": "a1",
+    "name": "获客助手",
+    "type": "获客",
+    "status": "running",
+    "model": "deepseek-chat",
+    "desc": "自动添加好友并发送欢迎语",
+    "today": 38,
+    "total": 1260,
+    "createdAt": 1794478907305
+  },
+  {
+    "id": "a2",
+    "name": "客服接待",
+    "type": "客服",
+    "status": "running",
+    "model": "deepseek-chat",
+    "desc": "解答常见咨询并转人工",
+    "today": 126,
+    "total": 4380,
+    "createdAt": 1793787707305
+  },
+  {
+    "id": "a3",
+    "name": "朋友圈运营",
+    "type": "运营",
+    "status": "paused",
+    "model": "qwen-plus",
+    "desc": "定时发布朋友圈内容",
+    "today": 0,
+    "total": 320,
+    "createdAt": 1795083707305
+  },
+  {
+    "id": "a4",
+    "name": "群管理",
+    "type": "运营",
+    "status": "stopped",
+    "model": "deepseek-chat",
+    "desc": "群消息巡检与关键词提醒",
+    "today": 0,
+    "total": 88,
+    "createdAt": 1795256507305
+  }
+]

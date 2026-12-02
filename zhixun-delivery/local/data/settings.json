@@ -1,0 +1,9 @@
+{
+  "brand": "智讯科技",
+  "product": "智讯数字员工",
+  "aiBaseUrl": "",
+  "aiKey": "",
+  "welcomeMessage": "您好，我是智讯数字员工，很高兴为您服务！",
+  "autoReply": true,
+  "workHours": "09:00-18:00"
+}

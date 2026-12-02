@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智讯数字员工</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1f2329;--muted:#6b7280;--line:#e8eaed;--brand:#2563eb;--brand-soft:#eef2ff;--ok:#0f6e56;--warn:#ba7517;--danger:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+#login{position:fixed;inset:0;background:linear-gradient(135deg,#eef2ff,#f5f6f8);display:flex;align-items:center;justify-content:center;z-index:50}
+#login .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:38px;width:380px}
+#login h1{font-size:20px;margin:0 0 6px}
+#login p{color:var(--muted);margin:0 0 24px;font-size:13px}
+#login input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;font:inherit}
+#login button{width:100%;padding:11px;border:0;border-radius:8px;background:var(--brand);color:#fff;font-size:14px;cursor:pointer}
+#login .err{color:var(--danger);font-size:13px;min-height:20px}
+.app{display:flex;min-height:100vh}
+.side{width:210px;background:#fff;border-right:1px solid var(--line);padding:20px 0;flex-shrink:0}
+.side .logo{padding:0 20px 20px;font-size:16px;font-weight:600;color:var(--brand);border-bottom:1px solid var(--line);margin-bottom:12px}
+.side a{display:block;padding:11px 20px;color:var(--muted);cursor:pointer;text-decoration:none;font-size:14px}
+.side a:hover{background:var(--bg)}
+.side a.on{background:var(--brand-soft);color:var(--brand);border-right:3px solid var(--brand);font-weight:500}
+.main{flex:1;padding:22px 28px;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.top h1{font-size:20px;margin:0;font-weight:600}
+.top .user{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+h2{font-size:15px;margin:0 0 16px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.stat b{display:block;font-size:28px;font-weight:600;color:var(--brand)}
+.stat span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px}
+tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;background:#eef2ff;color:#3730a3}
+tag.ok{background:#e1f5ee;color:#085041}tag.warn{background:#faecdf;color:#854f0b}tag.no{background:#fcebeb;color:#991b1b}
+.bar{height:6px;background:#eef2ff;border-radius:3px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--brand)}
+button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12px}
+button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+button.danger{color:var(--danger)}
+.layout2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+@media(max-width:900px){.layout2{grid-template-columns:1fr}}
+.chart{display:flex;align-items:flex-end;gap:12px;height:170px;padding:10px 0}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.chart .col i{width:100%;max-width:40px;background:#93b4f5;border-radius:5px 5px 0 0;display:block}
+.chart .col span{font-size:11px;color:var(--muted)}
+.msg-list{max-height:380px;overflow:auto}
+.msg{display:flex;gap:10px;margin-bottom:14px}
+.msg .avatar{width:32px;height:32px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px}
+.msg .bubble{background:var(--bg);border-radius:8px;padding:8px 12px;max-width:80%}
+.msg.out{flex-direction:row-reverse}
+.msg.out .bubble{background:var(--brand-soft)}
+.msg .time{font-size:11px;color:var(--muted)}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.hide{display:none!important}
+.empty{color:var(--muted);text-align:center;padding:30px}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="box">
+    <h1>智讯数字员工</h1>
+    <p>本地运行版 · 上线前演练环境</p>
+    <input id="u" placeholder="账号" value="admin">
+    <input id="p" type="password" placeholder="密码" value="zhixun@2026">
+    <div class="err" id="lerr"></div>
+    <button id="lbtn">登录</button>
+  </div>
+</div>
+
+<div class="app hide" id="app">
+  <aside class="side">
+    <div class="logo">智讯数字员工</div>
+    <a data-page="dashboard" class="on">数据看板</a>
+    <a data-page="agents">智能体</a>
+    <a data-page="customers">客户管理</a>
+    <a data-page="tasks">任务中心</a>
+    <a data-page="messages">消息中心</a>
+    <a data-page="settings">系统设置</a>
+  </aside>
+  <div class="main">
+    <div class="top"><h1 id="title">数据看板</h1><div class="user" id="user"></div></div>
+    <div id="content"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+let token = localStorage.getItem('zx_local_token') || ''
+let me = null
+const pageTitles = { dashboard:'数据看板', agents:'智能体', customers:'客户管理', tasks:'任务中心', messages:'消息中心', settings:'系统设置' }
+
+async function api(url, opts={}) {
+  const r = await fetch(url, {
+    method: opts.method || 'GET',
+    headers: { 'Content-Type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  })
+  const j = await r.json().catch(()=>({}))
+  if (j.code === 401) { localStorage.removeItem('zx_local_token'); location.reload(); throw new Error('登录已过期') }
+  if (!r.ok || j.code !== 0) throw new Error(j.message || ('HTTP '+r.status))
+  return j.data
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const fmt = t => new Date(t).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+const statusTag = s => `<tag class="${s==='running'||s==='已成交'?'ok':s==='paused'||s==='跟进中'?'warn':s==='failed'||s==='已流失'?'no':''}">${esc(s)}</tag>`
+
+async function login() {
+  try {
+    const d = await api('/api/auth/login',{method:'POST',body:{username:$('u').value,password:$('p').value}})
+    token = d.token; localStorage.setItem('zx_local_token',token); me = d.user
+    $('login').classList.add('hide'); $('app').classList.remove('hide')
+    $('user').textContent = me.name + ' · ' + (me.role==='admin'?'管理员':'员工')
+    await go('dashboard')
+  } catch(e) { $('lerr').textContent = e.message }
+}
+
+async function go(page) {
+  document.querySelectorAll('.side a').forEach(a=>a.classList.toggle('on',a.dataset.page===page))
+  $('title').textContent = pageTitles[page]
+  const fn = { dashboard:renderDashboard, agents:renderAgents, customers:renderCustomers, tasks:renderTasks, messages:renderMessages, settings:renderSettings }[page]
+  $('content').innerHTML = '<div class="card empty">加载中…</div>'
+  try { await fn() } catch(e) { $('content').innerHTML = `<div class="card empty">${esc(e.message)}</div>` }
+}
+
+async function renderDashboard() {
+  const d = await api('/api/dashboard')
+  const s = d.stats
+  $('content').innerHTML = `
+    <div class="grid">
+      <div class="stat"><b>${s.agents}</b><span>智能体总数（运行 ${s.runningAgents}）</span></div>
+      <div class="stat"><b>${s.customers}</b><span>客户总数（今日新增 ${s.todayCustomers}）</span></div>
+      <div class="stat"><b>${s.todayMessages}</b><span>今日处理消息</span></div>
+      <div class="stat"><b>${s.runningTasks}</b><span>进行中任务</span></div>
+    </div>
+    <div class="layout2">
+      <div class="card"><h2>近 7 日消息量</h2><div class="chart">
+        ${d.trend.map(t=>`<div class="col"><i style="height:${t.value*1.5}px"></i><span>${t.day}</span></div>`).join('')}
+      </div></div>
+      <div class="card"><h2>智能体处理量排行</h2>
+        ${d.agentRank.map((a,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${i+1}. ${esc(a.name)}</span><b>${a.total}</b></div>`).join('')}
+      </div>
+    </div>
+    <div class="card"><h2>最近任务</h2><table><thead><tr><th>任务</th><th>智能体</th><th>状态</th><th>进度</th><th>时间</th></tr></thead><tbody>
+      ${d.recentTasks.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.agent)}</td><td>${statusTag(t.status)}</td><td><div class="bar"><i style="width:${Math.round(t.progress/t.total*100)}%"></i></div></td><td>${fmt(t.createdAt)}</td></tr>`).join('')}
+    </tbody></table></div>`
+}
+
+async function renderAgents() {
+  const list = await api('/api/agents')
+  $('content').innerHTML = `<div class="card">
+    <h2>智能体列表 <button class="primary" id="addAgent" style="float:right">新建智能体</button></h2>
+    <div class="form-row hide" id="agentForm">
+      <div><label>名称</label><input id="an" placeholder="如 获客助手"></div>
+      <div><label>类型</label><select id="at"><option>获客</option><option>客服</option><option>运营</option></select></div>
+      <div><label>模型</label><input id="am" value="deepseek-chat"></div>
+      <div><label>描述</label><input id="ad"></div>
+      <div style="display:flex;align-items:flex-end"><button class="primary" id="saveAgent">保存</button></div>
+    </div>
+    <table><thead><tr><th>名称</th><th>类型</th><th>状态</th><th>模型</th><th>今日</th><th>累计</th><th>操作</th></tr></thead><tbody>
+    ${list.map(a=>`<tr><td><b>${esc(a.name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(a.desc)}</span></td><td>${esc(a.type)}</td><td>${statusTag(a.status)}</td><td>${esc(a.model)}</td><td>${a.today}</td><td>${a.total}</td><td>
+      <button onclick="toggleAgent('${a.id}','${a.status}')">${a.status==='running'?'暂停':'启动'}</button> <button class="danger" onclick="delItem('agents','${a.id}','agents')">删除</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">暂无智能体</td></tr>'}
+    </tbody></table></div>`
+  $('addAgent').onclick = ()=>$('agentForm').classList.toggle('hide')
+  $('saveAgent').onclick = async ()=>{
+    await api('/api/agents',{method:'POST',body:{name:$('an').value,type:$('at').value,model:$('am').value,desc:$('ad').value,status:'stopped',today:0,total:0}})
+    await renderAgents()
+  }
+}
+
+async function renderCustomers() {
+  const q = $('cq')?.value || ''
+  const list = await api('/api/customers'+(q?'?q='+encodeURIComponent(q):''))
+  $('content').innerHTML = `<div class="card">
+    <h2>客户管理 <button class="primary" id="addCustomer" style="float:right">新增客户</button></h2>
+    <div class="form-row">
+      <div><label>搜索</label><input id="cq" value="${esc(q)}" placeholder="姓名/电话/标签"></div>
+    </div>
+    <div class="form-row hide" id="customerForm">
+      <div><label>姓名</label><input id="cn"></div><div><label>电话</label><input id="cp"></div>
+      <div><label>来源</label><select id="cs"><option>微信</option><option>抖音</option><option>小红书</option></select></div>
+      <div><label>状态</label><select id="cst"><option>新客户</option><option>跟进中</option><option>已成交</option></select></div>
+      <div style="display:flex;align-items:flex-end"><button class="primary" id="saveCustomer">保存</button></div>
+    </div>
+    <table><thead><tr><th>姓名</th><th>电话</th><th>来源</th><th>状态</th><th>标签</th><th>归属</th><th>时间</th><th></th></tr></thead><tbody>
+    ${list.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.source)}</td><td>${statusTag(c.status)}</td><td>${(c.tags||[]).map(t=>`<tag>${esc(t)}</tag>`).join(' ')}</td><td>${esc(c.owner)}</td><td>${fmt(c.createdAt)}</td><td><button class="danger" onclick="delItem('customers','${c.id}','customers')">删除</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">暂无客户</td></tr>'}
+    </tbody></table></div>`
+  $('addCustomer').onclick = ()=>$('customerForm').classList.toggle('hide')
+  $('cq').oninput = e=>{ clearTimeout(window._t); window._t=setTimeout(()=>{
+    const pos = e.target.selectionStart; renderCustomers().then(()=>{const el=$('cq');el.focus();el.setSelectionRange(pos,pos)})
+  },350) }
+  $('saveCustomer').onclick = async ()=>{
+    await api('/api/customers',{method:'POST',body:{name:$('cn').value,phone:$('cp').value,source:$('cs').value,status:$('cst').value,tags:[],owner:'智讯数字员工'}})
+    await renderCustomers()
+  }
+}
+
+async function renderTasks() {
+  const list = await api('/api/tasks')
+  $('content').innerHTML = `<div class="card"><h2>任务中心</h2><table><thead><tr><th>任务</th><th>智能体</th><th>状态</th><th>进度</th><th>创建时间</th></tr></thead><tbody>
+    ${list.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.agent)}</td><td>${statusTag(t.status)}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:${Math.round(t.progress/t.total*100)}%"></i></div><span>${t.progress}/${t.total}</span></div></td><td>${fmt(t.createdAt)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">暂无任务</td></tr>'}
+  </tbody></table></div>`
+}
+
+async function renderMessages() {
+  const list = await api('/api/messages')
+  $('content').innerHTML = `<div class="card"><h2>消息中心</h2><div class="msg-list">
+    ${list.map(x=>`<div class="msg ${x.direction==='out'?'out':''}"><div class="avatar">${esc(x.from[0])}</div><div><div class="bubble">${esc(x.content)}</div><div class="time">${esc(x.from)} · ${fmt(x.time)}</div></div></div>`).join('') || '<div class="empty">暂无消息</div>'}
+  </div></div>`
+}
+
+async function renderSettings() {
+  const s = await api('/api/settings')
+  $('content').innerHTML = `<div class="card"><h2>系统设置</h2>
+    <div class="form-row">
+      <div><label>品牌名</label><input id="sb" value="${esc(s.brand)}"></div>
+      <div><label>产品名</label><input id="sp" value="${esc(s.product)}"></div>
+      <div><label>AI 接口地址</label><input id="sa" value="${esc(s.aiBaseUrl)}" placeholder="留空使用演示模式"></div>
+      <div><label>AI Key</label><input id="sk" type="password" value="${esc(s.aiKey)}"></div>
+      <div><label>欢迎语</label><input id="sw" value="${esc(s.welcomeMessage)}"></div>
+      <div><label>工作时间</label><input id="sh" value="${esc(s.workHours)}"></div>
+    </div>
+    <button class="primary" id="saveSettings">保存设置</button> <span id="smsg" style="color:var(--ok);margin-left:10px"></span>
+  </div>`
+  $('saveSettings').onclick = async ()=>{
+    await api('/api/settings',{method:'POST',body:{brand:$('sb').value,product:$('sp').value,aiBaseUrl:$('sa').value,aiKey:$('sk').value,welcomeMessage:$('sw').value,workHours:$('sh').value}})
+    $('smsg').textContent='已保存'
+  }
+}
+
+window.toggleAgent = async (id,status)=>{ await api('/api/agents/'+id,{method:'PUT',body:{status:status==='running'?'paused':'running'}}); await renderAgents() }
+window.delItem = async (coll,id,page)=>{ if(!confirm('确认删除？'))return; await api('/api/'+coll+'/'+id,{method:'DELETE'}); await go(page) }
+
+document.querySelectorAll('.side a').forEach(a=>a.onclick=()=>go(a.dataset.page))
+$('lbtn').onclick = login
+$('p').onkeydown = e => { if(e.key==='Enter') login() }
+
+;(async()=>{
+  if (token) {
+    try { me = await api('/api/auth/me'); $('login').classList.add('hide'); $('app').classList.remove('hide'); $('user').textContent=me.name; await go('dashboard') }
+    catch { localStorage.removeItem('zx_local_token') }
+  }
+})()
+</script>
+</body>
+</html>

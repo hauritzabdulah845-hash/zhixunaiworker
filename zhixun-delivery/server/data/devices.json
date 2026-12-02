@@ -1,0 +1,15 @@
+[
+  {
+    "id": "889d76b4-dd36-4993-956d-593976035c81",
+    "tenantId": "zhixun-demo",
+    "deviceId": "MACHINE-001",
+    "status": "active",
+    "firstSeen": 1795515307641,
+    "lastSeen": 1795515752847,
+    "features": [
+      "chat",
+      "customer",
+      "task"
+    ]
+  }
+]

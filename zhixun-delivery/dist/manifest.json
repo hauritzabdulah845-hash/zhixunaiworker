@@ -1,0 +1,19 @@
+{
+  "brand": "zhixun",
+  "version": "1.0.0",
+  "builtAt": "2026-11-25T04:14:49.825Z",
+  "git": {
+    "sha": "",
+    "branch": ""
+  },
+  "artifacts": {
+    "brandConfig": {
+      "name": "brand-config.json",
+      "md5": "59182bc731a21cfa867853fe50b63291"
+    }
+  },
+  "delivery": {
+    "center": "http://127.0.0.1:8787",
+    "note": "租户授权与版本发布由交付中心统一管理，客户端不内置租户密钥"
+  }
+}

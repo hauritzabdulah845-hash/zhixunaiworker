@@ -1,0 +1,1 @@
+System.register([],function(e,r){"use strict";return{execute:function(){var r={"+":"inserted","-":"deleted","@":"meta"};e("diff",{name:"diff",token:function(e){var t=e.string.search(/[\t ]+?$/);if(!e.sol()||0===t)return e.skipToEnd(),("error "+(r[e.string.charAt(0)]||"")).replace(/ $/,"");var n=r[e.peek()]||e.skipToEnd();return-1===t?e.skipToEnd():e.pos=t,n}})}}});

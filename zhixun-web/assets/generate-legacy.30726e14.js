@@ -1,0 +1,1 @@
+System.register(["./index-legacy.71220fe5.js"],function(e,t){"use strict";var r;return{setters:[e=>{r=e.p}],execute:function(){e("f",function(e){return r({url:"/promptrole/list",data:{scene:e}})})}}});

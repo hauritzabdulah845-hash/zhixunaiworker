@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "users": [
+    {
+      "id": "u_admin",
+      "phone": "13900000001",
+      "name": "系统管理员",
+      "realname": "系统管理员",
+      "passwordHash": "scrypt$96688621d9f3a4fbf74c4d4d65a0859d$d4f0d273a900d47ef6deeb2b3fbc1eaf8410f4aa0044260757fb9f61cc9324f77fd11f36941734dc920a9c58ed959496fa430107157648031b9d7d37520c19b9",
+      "role": "admin",
+      "isAdmin": true,
+      "avatar": "/zhixun-logo.svg",
+      "company": {
+        "name": "智讯科技",
+        "shortName": "智讯科技"
+      },
+      "menus": [],
+      "passwordMd5": "cac2d67cc5ed538177b39c24733e243a"
+    }
+  ],
+  "sessions": {
+    "71e588e8f8e2c75e9fca44ff4b3c9d10140ad24209f871e8a7b527c8a31cd805": {
+      "userId": "u_admin",
+      "createdAt": 1795573377884,
+      "expiresAt": 1796178177884
+    },
+    "19c12a9eef52b0a8d918b0f0e008677899fee1888e3ec7ba1e9070875bdc606b": {
+      "userId": "u_admin",
+      "createdAt": 1795573382104,
+      "expiresAt": 1796178182104
+    },
+    "a97d663c7fa81430aeaf4540ee5c322eb6525cf9f3d9946cdc1d326548011c01": {
+      "userId": "u_admin",
+      "createdAt": 1795573907546,
+      "expiresAt": 1796178707546
+    },
+    "61d1cdec56506384968a535a8e5d58445d603b88a5ba073b842b47c38fb6cff9": {
+      "userId": "u_admin",
+      "createdAt": 1795573907745,
+      "expiresAt": 1796178707745
+    },
+    "12cbe22d0339ef4f8d3ec0c563ae4cb5454bb1c08d182afc4bee90312c56268a": {
+      "userId": "u_admin",
+      "createdAt": 1795573941431,
+      "expiresAt": 1796178741431
+    },
+    "ecbe07a4326f177a5623f808f4a97c7b625541b58c9c63d5333fcdd9172688a2": {
+      "userId": "u_admin",
+      "createdAt": 1795574081487,
+      "expiresAt": 1796178881487
+    },
+    "492829ad7beabc457755ec00d53fcb7e9981145f455afda37801c575e226b7ed": {
+      "userId": "u_admin",
+      "createdAt": 1795574081638,
+      "expiresAt": 1796178881638
+    },
+    "938ab6bda725ea11570659ca2c80ba3d8d265875e2c396d4b3e9f1cd0f30b1fd": {
+      "userId": "u_admin",
+      "createdAt": 1795574092007,
+      "expiresAt": 1796178892007
+    },
+    "c84ddf2fd763e512b1216bc8cb48186db3e2f5a4c29f0e7d617e56c9739366cd": {
+      "userId": "u_admin",
+      "createdAt": 1795574125279,
+      "expiresAt": 1796178925279
+    },
+    "1e7f203c78b6fe3429f0c1c44b5f21b000b3895cd010a67457a3db33fb54e68b": {
+      "userId": "u_admin",
+      "createdAt": 1795574133427,
+      "expiresAt": 1796178933427
+    },
+    "5f48548c050c7561bd4a0f910cff8776f2d37f7b2218b89036bc314efd3ad0bc": {
+      "userId": "u_admin",
+      "createdAt": 1795574221375,
+      "expiresAt": 1796179021375
+    },
+    "9eeedd737921544b0e0969cf01e087ccbcfd4c0c9302bf46bcd43c3a2dbf0981": {
+      "userId": "u_admin",
+      "createdAt": 1795574531881,
+      "expiresAt": 1796179331881
+    },
+    "f3f4fb4929261b0de9d58cdb791168f574f5b070860b6b2685dc9eed01971eaa": {
+      "userId": "u_admin",
+      "createdAt": 1795577043317,
+      "expiresAt": 1796181843317
+    },
+    "aa8a27ce2ee618e608919bcdcc1d0153782f37dbec2948d2750341c72e3281c7": {
+      "userId": "u_admin",
+      "createdAt": 1795577066282,
+      "expiresAt": 1796181866282
+    },
+    "c884fb13c80b1d2029fe3d9ea7a627f3157f1ac5b47c8d0f9062f4ca4289acd0": {
+      "userId": "u_admin",
+      "createdAt": 1795577107438,
+      "expiresAt": 1796181907438
+    },
+    "9c07f73b4333007a3521bd1d578b40230d7929acaa7f577fe1247fbefded4cc4": {
+      "userId": "u_admin",
+      "createdAt": 1795577133689,
+      "expiresAt": 1796181933689
+    },
+    "69dc295402b13f8b8d4f4932e5623c42e87a8cfad85833e81aebc7e6baf66649": {
+      "userId": "u_admin",
+      "createdAt": 1795577197226,
+      "expiresAt": 1796181997226
+    },
+    "21e2a0c8620360d8c7de56849d109aa8bf7894735d496cad0753d08acaa7be33": {
+      "userId": "u_admin",
+      "createdAt": 1795579146417,
+      "expiresAt": 1796183946417
+    }
+  },
+  "records": {
+    "chatSessions": []
+  },
+  "createdAt": "2026-11-25T02:18:05.367Z"
+}

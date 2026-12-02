@@ -1,0 +1,18 @@
+[
+  {
+    "id": "u1",
+    "username": "admin",
+    "passwordHash": "714b24e248aab91245811df27cb524d3:21058838ecfc3b735acf7f4285af2de66179927f8762bfe89f7c908658426deeaf0c1386be94cb7fecd34a738e3a2f682c7809967adb275ea3fb7b2492fe9a0f",
+    "name": "智讯管理员",
+    "role": "admin",
+    "status": "active"
+  },
+  {
+    "id": "u2",
+    "username": "demo",
+    "passwordHash": "4494e3d9abd8600c1af49c06b1aaa155:84a6002a99f0717c5c7b43b9e9053f8d556a75f39a00516099f2fb12bb9cf5c6212cacd53e9c142cca2c0de3ccc91d934d169f5688c9c331798321abfe1a31c2",
+    "name": "演示员工",
+    "role": "user",
+    "status": "active"
+  }
+]

@@ -1,0 +1,1 @@
+System.register([],function(e,n){"use strict";return{execute:function(){e("r",function(e){return"voice-clone"===e?"voice-clone":"parent-supply"===e?"parent-supply":"access"}),e("A","/admin/access"),e("D","/ai-creation/digital-human")}}});

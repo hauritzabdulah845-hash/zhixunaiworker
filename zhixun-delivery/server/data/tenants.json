@@ -1,0 +1,15 @@
+[
+  {
+    "id": "zhixun-demo",
+    "name": "智讯演示客户",
+    "status": "active",
+    "expiresAt": null,
+    "deviceLimit": 3,
+    "features": [
+      "chat",
+      "customer",
+      "task"
+    ],
+    "contact": ""
+  }
+]

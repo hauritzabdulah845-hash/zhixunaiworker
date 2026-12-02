@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 492 492" width="492" height="492">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#007aff"/>
+      <stop offset="1" stop-color="#00c9a7"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="460" height="460" rx="104" fill="url(#bg)"/>
+  <rect x="16" y="16" width="460" height="230" rx="104" fill="url(#shine)"/>
+  <text x="246" y="252" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Source Han Sans SC, sans-serif" font-size="190" font-weight="700" fill="#ffffff">智</text>
+  <text x="246" y="366" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Source Han Sans SC, sans-serif" font-size="50" font-weight="600" letter-spacing="4" fill="#ffffff">智讯AI员工</text>
+</svg>

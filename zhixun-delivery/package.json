@@ -1,0 +1,14 @@
+{
+  "name": "zhixun-ai-employee-delivery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "智讯AI员工 交付中心与安装包构建工具",
+  "scripts": {
+    "build:installer": "node scripts/build-installer.js 1.0.0",
+    "pack": "node scripts/pack.js 1.0.0 dist"
+  },
+  "devDependencies": {
+    "asar": "^3.2.0",
+    "rcedit": "^5.0.2"
+  }
+}
