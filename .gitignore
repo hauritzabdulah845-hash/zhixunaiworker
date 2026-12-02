@@ -34,3 +34,6 @@ zhixun-delivery/services/*/data/
 
 # 已识别的单个大文件（约 15MB，Chromium 许可证文本）
 zhixun-delivery/runtime/LICENSES.chromium.html
+
+# 安装包解出的 Electron 运行时（约 325MB，仅本地交付物料，不入库；只保留同级的安装脚本）
+智讯AI员工/app/
