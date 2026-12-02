@@ -32,8 +32,7 @@ node zhixun-delivery/scripts/pack.js 1.0.0 dist
   更新方式：在 AI-SUPER-WORKER 仓库 `ai-super-employee/` 执行 `npm run build`，
   把 `dist/` 整体覆盖到 `zhixun-delivery/local-site/public-app/`。
 - 镜像前端与本地模拟引擎保留不动：`/index.html` 仍可打开镜像，`/api/*` 行为不变。
-- **已知缺口**：AI-SUPER-WORKER 工作台目前仍要求 WorkBuddy 云登录（手机号+验证码）；
-  纯本地交付场景需要「本地模式」免登录工作区，尚未实现。
+- **本地免登录模式已实现**（2026-12-02）：AI-SUPER-WORKER 以 `VITE_LOCAL_MODE=1` 构建时免登录、数据存浏览器 localStorage、模型走「模型接入」自定义通道；本目录的 public-app 即本地模式构建。更新方式不变（在 AI-SUPER-WORKER 仓库执行 `VITE_LOCAL_MODE=1 npm run build` 后覆盖 public-app）。
 - **安装包重建缺口**：`scripts/build-installer.js` 需要干净运行时主程序
   `zhixun-delivery/runtime/ZhixunAIEmployee.exe`，该文件未提交进仓库；
   目前只有 `智讯AI员工/` 里预打的安装包可用。要恢复重建能力，需补入该 exe。
