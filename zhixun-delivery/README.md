@@ -28,6 +28,7 @@
 | `scripts/` | 构建、打包、发布、品牌清理脚本 |
 | `dist/` | 交付包与安装包产物 |
 | `local-site/` | 本机完整业务引擎（8791/8792，客户端默认连接） |
+| `services/` | 配套服务（远程指令网关 / 微信客服自动回复 / 常驻调度 worker，见下节） |
 | `zhixun-web/` | 轻量联调服务（3000，接口为空壳，仅用于品牌联调） |
 
 ## 快速开始
@@ -46,6 +47,59 @@ node scripts/run-local-client.js
 node scripts/pack.js 1.0.0 dist
 node scripts/build-installer.js 1.0.0
 ```
+
+## 配套服务（services/）
+
+主界面控制台的三个真实链路需要配套小服务，均为零第三方依赖的 Node 服务（Node 18+ 即可），
+按需单独启动；不启动时控制台对应页面只走本地模拟/手动路径，不影响其他功能。
+三个服务都是「复制 `config.example.json` 为 `config.json` 并填写」或用环境变量传配置，
+缺必填项时启动会明确报错退出，不会静默失败。真实 `config.json` 与运行数据 `data/` 已在
+仓库 `.gitignore` 中排除，勿提交。
+
+### 1. im-bot-gateway · IM 远程指令网关（默认 :8788）
+
+- **干什么**：飞书/HTTP 下达的一句话指令进入队列，控制台拉取后由用户确认、用登录身份执行；网关本身不执行任务。
+- **对应控制台**：「远程指令」页 → 网关配置填服务地址 `http://127.0.0.1:8788` + 密钥 `adminSecret`。
+- **启动**：
+
+```bash
+cd services/im-bot-gateway
+cp config.example.json config.json   # 填 adminSecret（飞书接入再填 feishuVerificationToken / feishuEncryptKey）
+npm start                            # 或 node src/server.mjs
+node test/run-test.mjs               # 本地自测
+```
+
+### 2. wecom-kf-service · 微信客服自动回复服务（默认 :8787，需改端口）
+
+- **干什么**：客户在微信里给「微信客服」发消息 → 按规则回复指定内容或推送 AI 名片小程序；含客户档案同步、高意向提醒。
+- **对应控制台**：「客服渠道 / 企微私域」真实链路；控制台「企微客户同步」填服务地址 + 密钥 `adminSecret`。
+- ⚠ **端口冲突**：本服务默认端口 8787 与交付中心（:8787）冲突，在本交付环境里必须改端口——
+  在 `config.json` 里把 `port` 改成空闲端口（如 8793）或启动时设环境变量 `PORT`，控制台里填的服务地址也要对应改。
+- **启动**：
+
+```bash
+cd services/wecom-kf-service
+cp config.example.json config.json   # 填 corpId / kfSecret / token / encodingAesKey / miniAppId / adminSecret，并把 port 改成空闲端口
+npm start
+node test/run-test.mjs               # 本地自测（mock，不真发消息）
+```
+
+回复规则在 `rules.json`，改完重启服务生效；企微后台的回调 URL 需指向本服务的 `/wecom/callback`（公网部署时自行配 HTTPS 反代）。
+
+### 3. scheduler-worker · 常驻调度 worker（默认 :8789）
+
+- **干什么**：把控制台「定时任务」的计划镜像到常驻小服务上——存计划、算到期、记历史、心跳；关页面期间计划与历史不丢，页面重开时拉到期计划补跑。边界：不代跑需登录态的任务。
+- **对应控制台**：「定时任务」→「常驻调度」卡，填服务地址 `http://127.0.0.1:8789` + `adminSecret` 后点「同步计划」。
+- **启动**：
+
+```bash
+cd services/scheduler-worker
+cp config.example.json config.json   # 填 adminSecret
+npm start
+node test/run-test.mjs               # 本地自测
+```
+
+各服务的完整配置项与接口说明见其目录内的 `README.md`。
 
 ## 品牌与边界
 

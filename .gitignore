@@ -2,6 +2,10 @@
 **/key.pem
 **/secret.key
 
+# 配套服务的真实配置与运行数据（只提交 config.example.json 模板）
+zhixun-delivery/services/*/config.json
+zhixun-delivery/services/*/data/
+
 # 大文件不上传：二进制 / 安装包 / 压缩包（需要分发时请改用 Git LFS 或网盘）
 *.exe
 *.msi
