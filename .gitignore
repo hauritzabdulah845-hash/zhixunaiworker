@@ -2,5 +2,31 @@
 **/key.pem
 **/secret.key
 
-# 超过 GitHub 100MB 单文件限制的二进制（如需要请用 Git LFS 或网盘分发）
-zhixun-delivery/runtime/ZhixunAIEmployee.exe
+# 大文件不上传：二进制 / 安装包 / 压缩包（需要分发时请改用 Git LFS 或网盘）
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.deb
+*.rpm
+*.iso
+*.img
+*.bin
+*.dll
+*.so
+*.dylib
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.bz2
+*.xz
+*.apk
+*.ipa
+*.app
+
+# 已识别的单个大文件（约 15MB，Chromium 许可证文本）
+zhixun-delivery/runtime/LICENSES.chromium.html
