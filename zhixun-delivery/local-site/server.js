@@ -12,6 +12,8 @@ const os = require('node:os')
 const engine = require('./engine')
 
 const PUBLIC = path.join(__dirname, 'public')
+// AI-SUPER-WORKER 构建产物（智讯AI员工主界面，hash 路由，挂在 /app/ 下）
+const APP_PUBLIC = path.join(__dirname, 'public-app')
 const PORT = Number(process.env.ZX_SITE_PORT || 8791)
 
 const MIME = {
@@ -34,6 +36,30 @@ function localPath(urlPath) {
 function serveStatic(req, res) {
   const file = localPath(req.url)
   if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false
+  let buf = fs.readFileSync(file)
+  if (path.basename(file) === 'index.html') {
+    let html = buf.toString('utf-8')
+    html = html.replace(/<title>[^<]*<\/title>/, '<title>智讯AI员工</title>')
+    buf = Buffer.from(html, 'utf-8')
+  }
+  const ext = path.extname(file).toLowerCase()
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Cache-Control': 'no-cache',
+    'Access-Control-Allow-Origin': '*'
+  })
+  res.end(buf)
+  return true
+}
+
+function serveApp(req, res) {
+  // /app/* -> public-app（AI-SUPER-WORKER 构建产物）；找不到文件时回退到其 index.html
+  const clean = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/app\/?/, '')
+  let file = path.resolve(path.join(APP_PUBLIC, clean))
+  if (!file.startsWith(APP_PUBLIC) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    file = path.join(APP_PUBLIC, 'index.html')
+    if (!fs.existsSync(file)) return false
+  }
   let buf = fs.readFileSync(file)
   if (path.basename(file) === 'index.html') {
     let html = buf.toString('utf-8')
@@ -90,6 +116,14 @@ function handler(req, res) {
       return
     }
     console.log(`[访问 ${new Date().toLocaleTimeString()}] ${req.method} ${url.slice(0, 90)}`)
+    // 根路径 -> AI-SUPER-WORKER 主界面
+    if (url === '/' || url === '') {
+      res.writeHead(302, { Location: '/app/' }); res.end(); return
+    }
+    // /app/* -> AI-SUPER-WORKER 构建产物
+    if (url === '/app' || url.startsWith('/app/')) {
+      if (serveApp(req, res)) return
+    }
     if (serveStatic(req, res)) return
     if (url.startsWith('/api/')) {
       let bodyObj = {}
@@ -120,7 +154,7 @@ function handler(req, res) {
 
 http.createServer(handler).listen(PORT, '127.0.0.1', () => {
   console.log(`[智讯AI员工·纯本地] http://127.0.0.1:${PORT}`)
-  console.log(`前端资源：${PUBLIC}`)
+  console.log(`前端资源：${PUBLIC}（镜像） / ${APP_PUBLIC}（AI-SUPER-WORKER 主界面 /app/）`)
   console.log(`业务数据：${engine.DB_FILE}（本地持久化，不连云端）`)
   console.log(`演示账号：13800138000 / zhixun123`)
   console.log(`中转 API 配置：http://127.0.0.1:${PORT}/__ai-setup`)
