@@ -21,7 +21,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export function loadConfig(configPath = join(ROOT, "config.json")) {
   const raw = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
   const config = {
-    port: Number(process.env.PORT ?? raw.port ?? 8787),
+    port: Number(process.env.PORT ?? raw.port ?? 8793),
     corpId: process.env.CORP_ID ?? raw.corpId ?? "",
     kfSecret: process.env.KF_SECRET ?? raw.kfSecret ?? "",
     token: process.env.CALLBACK_TOKEN ?? raw.token ?? "",
