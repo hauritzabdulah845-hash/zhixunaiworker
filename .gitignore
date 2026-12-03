@@ -2,6 +2,9 @@
 **/key.pem
 **/secret.key
 
+# 本地备份文件
+*.bak
+
 # 配套服务的真实配置与运行数据（只提交 config.example.json 模板）
 zhixun-delivery/services/*/config.json
 zhixun-delivery/services/*/data/
