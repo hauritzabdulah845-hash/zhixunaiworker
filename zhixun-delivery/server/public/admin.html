@@ -45,6 +45,8 @@ input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-rad
 .msg.show{display:block}
 .msg.err{background:#fcebeb;color:#991b1b}
 .msg.ok{background:#e1f5ee;color:#085041}
+.msg.warnb{background:#faecdf;color:#993c1d;border:1px solid #f0c9a8}
+.msg.warnb button{margin-left:10px;background:#993c1d}
 .tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
 .tabs button{background:#fff;color:var(--muted);border:1px solid var(--line)}
 .tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -65,6 +67,7 @@ code{background:#f3f4f6;padding:2px 5px;border-radius:4px;font-size:12px}
 <header>
 <h1>平台方管理台 · 智讯交付中心</h1><span class="sp"></span>
 <span id="who" style="color:var(--muted);font-size:13px"></span>
+<button class="ghost sm hide" id="pwdBtn">修改口令</button>
 <button class="ghost sm" id="logout">退出</button>
 </header>
 
@@ -78,6 +81,7 @@ code{background:#f3f4f6;padding:2px 5px;border-radius:4px;font-size:12px}
 </div>
 
 <div id="mainView" class="wrap hide">
+<div class="msg warnb" id="pwdWarn">⚠ 仍在使用默认口令，请立即修改——默认口令写在公开代码里，知道仓库的人都能登录本管理台。<button class="sm" onclick="openModal('pwdModal')">立即修改</button></div>
 <div class="msg" id="msg"></div>
 <div class="grid" id="stats"></div>
 <div class="tabs">
@@ -197,6 +201,18 @@ code{background:#f3f4f6;padding:2px 5px;border-radius:4px;font-size:12px}
 <div class="foot"><button class="ghost" onclick="closeModal('grayModal')">取消</button><button id="gSave">保存灰度</button></div>
 </div></div>
 
+<div class="modal" id="pwdModal"><div class="box">
+<h3>修改管理员口令</h3>
+<div class="msg err" id="pwdErr"></div>
+<div class="form" style="grid-template-columns:1fr">
+<div><label>当前口令</label><input id="pCur" type="password" autocomplete="current-password"></div>
+<div><label>新口令（至少 10 位，含字母和数字）</label><input id="pNew" type="password" autocomplete="new-password"></div>
+<div><label>确认新口令</label><input id="pNew2" type="password" autocomplete="new-password"></div>
+</div>
+<p class="hint">修改成功后所有已登录会话失效，需要用新口令重新登录。</p>
+<div class="foot"><button class="ghost" onclick="closeModal('pwdModal')">取消</button><button id="pSave">确认修改</button></div>
+</div></div>
+
 <script>
 const $ = (id) => document.getElementById(id)
 const DAY = 86400000
@@ -311,6 +327,8 @@ async function loadAudit() {
 async function load() {
   state = (await api('/api/admin/state')).data
   $('who').textContent = state.config.brand + ' · 管理员'
+  $('pwdBtn').classList.remove('hide')
+  $('pwdWarn').className = 'msg warnb' + (state.defaultPassword ? ' show' : '')
   renderStats(); renderTenants(); renderReleases()
   const c = state.config
   $('cBrand').value = c.brand; $('cProduct').value = c.product; $('cAppId').value = c.appId
@@ -476,6 +494,23 @@ $('loginBtn').onclick = async () => {
 }
 $('logout').onclick = () => location.reload()
 
+$('pwdBtn').onclick = () => {
+  $('pCur').value = ''; $('pNew').value = ''; $('pNew2').value = ''
+  $('pwdErr').className = 'msg err'
+  openModal('pwdModal')
+}
+$('pSave').onclick = async () => {
+  try {
+    const cur = $('pCur').value, next = $('pNew').value, next2 = $('pNew2').value
+    if (!cur || !next) throw new Error('请填写当前口令和新口令')
+    if (next !== next2) throw new Error('两次输入的新口令不一致')
+    await post('/api/admin/change-password', {currentPassword: cur, newPassword: next})
+    closeModal('pwdModal')
+    alert('口令已修改，请用新口令重新登录')
+    location.reload()
+  } catch (e) { msg('pwdErr', e.message, false) }
+}
+
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'))
   b.classList.add('on')
@@ -483,7 +518,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   $('tab-' + b.dataset.tab).classList.remove('hide')
 })
 
-;['tenant.save','tenant.delete','tenant.deny','device.register','device.status','device.unbind','release.publish','release.update','release.remove','config.update']
+;['tenant.save','tenant.delete','tenant.deny','device.register','device.status','device.unbind','release.publish','release.update','release.remove','config.update','admin.changePassword']
   .forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('aAction').appendChild(o) })
 
 api('/api/admin/state').then(() => {

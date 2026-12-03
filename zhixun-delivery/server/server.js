@@ -13,6 +13,8 @@ const releases = require('./lib/releases')
 
 const HOST = process.env.ZX_HOST || '127.0.0.1'
 const PORT = Number(process.env.ZX_PORT || 8787)
+// 首次登录默认口令：仅在 admin.passwordHash 未设置时兜底，登录后应在管理台改掉。
+const DEFAULT_ADMIN_PASSWORD = 'zhixun@2026'
 const PUBLIC_DIR = path.join(__dirname, 'public')
 const RELEASE_DIR = path.join(store.DATA_DIR, 'releases')
 
@@ -55,7 +57,20 @@ function adminSession(req) {
   const m = /(?:^|;\s*)zx_admin=([^;]+)/.exec(cookie)
   if (!m) return false
   const payload = auth.verify(m[1])
-  return !!(payload && payload.role === 'admin')
+  if (!payload || payload.role !== 'admin') return false
+  // 会话代次：改口令时递增 admin.sessionEpoch，旧 token 一律失效。
+  return (payload.ep || 0) === (store.collection('admin').sessionEpoch || 0)
+}
+
+// 是否仍在使用默认口令（未设置哈希，或哈希与默认口令匹配）。
+// checkPassword 走 scrypt，按哈希值缓存结果，避免每次查状态都重算。
+let defaultPwdCache = { hash: null, value: true }
+function isDefaultPassword() {
+  const hash = store.collection('admin').passwordHash || ''
+  if (defaultPwdCache.hash !== hash) {
+    defaultPwdCache = { hash, value: !hash || auth.checkPassword(DEFAULT_ADMIN_PASSWORD, hash) }
+  }
+  return defaultPwdCache.value
 }
 
 function requireAdmin(req, res) {
@@ -153,13 +168,13 @@ async function route(req, res) {
   if (p === '/api/admin/login' && method === 'POST') {
     const b = await bodyJson(req)
     const admin = store.collection('admin')
-    const hash = admin.passwordHash || auth.hashPassword('zhixun@2026')
+    const hash = admin.passwordHash || auth.hashPassword(DEFAULT_ADMIN_PASSWORD)
     if (!admin.passwordHash) {
       admin.passwordHash = hash
       store.save('admin')
     }
     if (auth.checkPassword(b.password || '', hash)) {
-      const token = auth.sign({ role: 'admin', iat: Date.now() })
+      const token = auth.sign({ role: 'admin', ep: admin.sessionEpoch || 0, iat: Date.now() })
       res.writeHead(200, {
         'Set-Cookie': `zx_admin=${token}; HttpOnly; SameSite=Lax; Path=/`,
         'Content-Type': 'application/json; charset=utf-8'
@@ -167,6 +182,36 @@ async function route(req, res) {
       return res.end(JSON.stringify({ code: 0, data: { ok: true } }))
     }
     return json(res, 401, { code: 401, message: '口令错误' })
+  }
+
+  if (p === '/api/admin/change-password' && method === 'POST') {
+    if (!requireAdmin(req, res)) return
+    const b = await bodyJson(req)
+    const admin = store.collection('admin')
+    const hash = admin.passwordHash || auth.hashPassword(DEFAULT_ADMIN_PASSWORD)
+    if (!auth.checkPassword(b.currentPassword || '', hash)) {
+      return json(res, 401, { code: 401, message: '当前口令错误' })
+    }
+    const next = String(b.newPassword || '')
+    if (next.length < 10 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) {
+      return json(res, 400, { code: 400, message: '新口令至少 10 位，且需包含字母和数字' })
+    }
+    if (next === DEFAULT_ADMIN_PASSWORD) {
+      return json(res, 400, { code: 400, message: '新口令不能与默认口令相同' })
+    }
+    if (next === String(b.currentPassword || '')) {
+      return json(res, 400, { code: 400, message: '新口令不能与当前口令相同' })
+    }
+    admin.passwordHash = auth.hashPassword(next)
+    admin.sessionEpoch = (admin.sessionEpoch || 0) + 1
+    store.save('admin')
+    store.addAudit('admin.changePassword', {})
+    // 清掉本浏览器 cookie；其他旧会话靠 sessionEpoch 递增失效，均需重新登录。
+    res.writeHead(200, {
+      'Set-Cookie': 'zx_admin=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0',
+      'Content-Type': 'application/json; charset=utf-8'
+    })
+    return res.end(JSON.stringify({ code: 0, data: { ok: true, relogin: true } }))
   }
 
   if (p === '/api/admin/state' && method === 'GET') {
@@ -178,6 +223,7 @@ async function route(req, res) {
       code: 0,
       data: {
         config: store.collection('config'),
+        defaultPassword: isDefaultPassword(),
         tenants,
         devices,
         releases: rel.map((r) => ({ ...r, sha512: r.sha512.slice(0, 16) + '…' })),
@@ -363,8 +409,7 @@ const server = http.createServer((req, res) => {
 })
 
 server.listen(PORT, HOST, () => {
-  const admin = store.collection('admin')
-  const initial = admin.passwordHash ? '(已设置)' : 'zhixun@2026（首次登录后请尽快修改）'
+  const initial = isDefaultPassword() ? 'zhixun@2026（仍是默认口令，请尽快在管理台修改）' : '(已设置)'
   console.log(`[智讯交付中心] http://${HOST}:${PORT}/admin`)
   console.log(`[智讯交付中心] 管理口令: ${initial}`)
   console.log(`[智讯交付中心] 数据目录: ${store.DATA_DIR}`)
