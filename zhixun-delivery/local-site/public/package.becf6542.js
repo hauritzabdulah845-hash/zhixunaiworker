@@ -1,1 +1,0 @@
-import{p as e}from"./index.35ff2bfa.js";function n(a=1,t=20){return e({url:"/admin/package/list",data:{pageNo:a,pageSize:t}})}function c(a){return e({url:"/admin/package/create",data:a})}function u(a){return e({url:"/admin/package/update",data:a})}function d(a){return e({url:"/admin/package/delete",data:{packageId:a}})}export{c,d,n as g,u};

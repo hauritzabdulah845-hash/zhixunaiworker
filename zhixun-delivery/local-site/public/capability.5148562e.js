@@ -1,1 +1,0 @@
-const a={chat:"对话/文本",embeddings:"向量化",rerank:"重排",imagine:"图片生成",video:"视频生成",tts:"语音合成",voice:"声音克隆",shanjian:"闪剪/数字人",s2v:"数字人口播",mineru:"文档解析",ark:"数字分身训练",asr:"语音转写"},s=Object.entries(a).map(([e,n])=>({value:e,label:n}));function t(e){var n;return(n=a[e])!=null?n:e}export{s as C,t as c};

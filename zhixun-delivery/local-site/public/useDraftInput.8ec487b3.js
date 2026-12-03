@@ -1,1 +1,0 @@
-import{r as n,v as s}from"./vue-vendor.bd58b332.js";const f="draft-input:";function g(o,e=""){const r=`${f}${o}`,a=n((()=>{var t;try{return(t=localStorage.getItem(r))!=null?t:e}catch(c){return e}})());return s(a,t=>{try{t?localStorage.setItem(r,t):localStorage.removeItem(r)}catch(c){}}),{draft:a,clearDraft:()=>{a.value=""}}}export{g as u};
