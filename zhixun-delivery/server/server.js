@@ -220,8 +220,9 @@ async function route(req, res) {
       features: Array.isArray(b.features) ? b.features : [],
       contact: b.contact || ''
     }
+    if (typeof b.plan === 'string') item.plan = b.plan
     if (idx >= 0) list[idx] = { ...list[idx], ...item }
-    else list.push(item)
+    else list.push({ ...item, plan: item.plan || '', createdAt: Date.now() })
     store.save('tenants')
     store.addAudit('tenant.save', { id: item.id })
     return json(res, 200, { code: 0, data: item })
@@ -275,6 +276,66 @@ async function route(req, res) {
     store.save('releases')
     store.addAudit('release.remove', { id })
     return json(res, 200, { code: 0 })
+  }
+
+  // 管理台新增接口（只加不改）：审计筛选、版本灰度更新、设备解绑、灰度命中模拟
+  if (p === '/api/admin/audit' && method === 'GET') {
+    if (!requireAdmin(req, res)) return
+    const action = u.searchParams.get('action') || ''
+    const tenant = (u.searchParams.get('tenant') || '').toLowerCase()
+    const from = Number(u.searchParams.get('from') || 0)
+    const to = Number(u.searchParams.get('to') || 0)
+    const limit = Math.min(500, Math.max(1, Number(u.searchParams.get('limit') || 200)))
+    const rows = store.collection('audit').filter((a) => {
+      if (action && a.action !== action) return false
+      if (from && a.at < from) return false
+      if (to && a.at > to) return false
+      if (tenant) {
+        const d = a.detail || {}
+        const hit = [d.tenantId, d.id, d.deviceId].some((v) => String(v || '').toLowerCase().includes(tenant))
+        if (!hit) return false
+      }
+      return true
+    })
+    return json(res, 200, { code: 0, data: rows.slice(0, limit) })
+  }
+
+  if (p === '/api/admin/release/update' && method === 'POST') {
+    if (!requireAdmin(req, res)) return
+    const b = await bodyJson(req)
+    const list = store.collection('releases')
+    const r = list.find((x) => x.id === b.id)
+    if (!r) return json(res, 404, { code: 404, message: '版本不存在' })
+    if (b.rolloutPercent !== undefined) r.rolloutPercent = Math.min(100, Math.max(0, Number(b.rolloutPercent) || 0))
+    if (Array.isArray(b.tenantWhitelist)) r.tenantWhitelist = b.tenantWhitelist.map(String)
+    if (typeof b.status === 'string') r.status = b.status === 'published' ? 'published' : 'draft'
+    if (typeof b.notes === 'string') r.notes = b.notes
+    if (b.force !== undefined) r.force = b.force ? 1 : 0
+    store.save('releases')
+    store.addAudit('release.update', { id: r.id, version: r.version, rolloutPercent: r.rolloutPercent, status: r.status })
+    return json(res, 200, { code: 0, data: { ...r, sha512: r.sha512.slice(0, 16) + '…' } })
+  }
+
+  if (p.startsWith('/api/admin/device/') && method === 'DELETE') {
+    if (!requireAdmin(req, res)) return
+    const deviceId = decodeURIComponent(p.replace('/api/admin/device/', ''))
+    const devices = store.collection('devices')
+    const idx = devices.findIndex((x) => x.deviceId === deviceId)
+    if (idx < 0) return json(res, 404, { code: 404, message: '设备不存在' })
+    const [gone] = devices.splice(idx, 1)
+    store.save('devices')
+    store.addAudit('device.unbind', { deviceId, tenantId: gone.tenantId })
+    return json(res, 200, { code: 0 })
+  }
+
+  if (p === '/api/admin/pick' && method === 'POST') {
+    if (!requireAdmin(req, res)) return
+    const b = await bodyJson(req)
+    const r = releases.pick(b.tenantId || '', b.deviceId || '', b.channel || 'stable')
+    return json(res, 200, {
+      code: 0,
+      data: r ? { version: r.version, channel: r.channel, rolloutPercent: r.rolloutPercent, tenantWhitelist: r.tenantWhitelist || [], status: r.status } : null
+    })
   }
 
   // ---------- 页面 ----------
