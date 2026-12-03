@@ -16,7 +16,7 @@ const DEFAULTS = {
   admin: { username: 'admin', passwordHash: '', createdAt: 0 },
   config: {
     brand: '智讯科技',
-    product: '智讯AI员工',
+    product: '智讯超级员工',
     appId: 'com.zhixun.ai-employee',
     rendererUrl: 'http://127.0.0.1:8791',
     baseUrl: 'http://127.0.0.1:8791/api',

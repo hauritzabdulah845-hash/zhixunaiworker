@@ -39,7 +39,7 @@ function serveStatic(req, res) {
   let buf = fs.readFileSync(file)
   if (path.basename(file) === 'index.html') {
     let html = buf.toString('utf-8')
-    html = html.replace(/<title>[^<]*<\/title>/, '<title>智讯AI员工</title>')
+    html = html.replace(/<title>[^<]*<\/title>/, '<title>智讯超级员工</title>')
     buf = Buffer.from(html, 'utf-8')
   }
   const ext = path.extname(file).toLowerCase()
@@ -63,7 +63,7 @@ function serveApp(req, res) {
   let buf = fs.readFileSync(file)
   if (path.basename(file) === 'index.html') {
     let html = buf.toString('utf-8')
-    html = html.replace(/<title>[^<]*<\/title>/, '<title>智讯AI员工</title>')
+    html = html.replace(/<title>[^<]*<\/title>/, '<title>智讯超级员工</title>')
     buf = Buffer.from(html, 'utf-8')
   }
   const ext = path.extname(file).toLowerCase()
