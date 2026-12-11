@@ -48,6 +48,43 @@ node scripts/pack.js 1.0.0 dist
 node scripts/build-installer.js 1.0.0
 ```
 
+## 安装包重建（必须在 Windows 上执行）
+
+`build-installer.js` 现在会先做**一次性预检**，把所有缺失项连同修法列成清单再退出，
+不再「改一处、跑一次、只报第一个错」。7-Zip 也不再写死 `C:/Temp/dyre/7zipfull/7z.exe`，
+按 `ZX_7Z` / `SEVENZIP` 环境变量 → 历史路径 → 默认安装位置 → `PATH` 依次查找。
+
+需要补齐三样：
+
+**1. 干净运行时主程序 `runtime/ZhixunAIEmployee.exe`**
+被 `.gitignore` 的 `*.exe` 规则排除，仓库里永远没有，必须在本机补入。三种取法任选：
+
+| | 取法 | 说明 |
+|---|---|---|
+| A | `%LOCALAPPDATA%\Programs\ZhixunAIEmployee\ZhixunAIEmployee.exe` | 从已安装的客户端拷回（`install.cmd` 的安装位置） |
+| B | `7z x ZhixunAIEmployeeSetup-*.exe` → `app\ZhixunAIEmployee.exe` | 从旧安装包解出 |
+| C | 官方 `electron-v<版本>-win32-x64.zip`，把 `electron.exe` 改名成 `ZhixunAIEmployee.exe` | **最干净**，运行时零第三方成分；品牌由 `sanitize-runtime.mjs` 用 rcedit 重写 |
+
+> C 是推荐做法：`resources/` 里的品牌文件来自本仓库，`sanitize-runtime.mjs` 会把
+> PE 版本资源里的 `FileDescription/ProductName/CompanyName` 等全部改写为
+> 「智讯AI员工 / 智讯科技」并换上 `app-icon.ico`，不残留任何原厂商痕迹。
+> 下载地址形如 `https://github.com/electron/electron/releases/download/v<版本>/electron-v<版本>-win32-x64.zip`。
+
+**2. 7-Zip** — 装到默认位置，或 `set ZX_7Z=C:\Program Files\7-Zip\7z.exe`。
+
+**3. 依赖** — `cd zhixun-delivery && npm install`（提供 `asar` 与 `rcedit`）。
+
+补齐后：
+
+```bat
+cd zhixun-delivery
+node scripts/pack.js 1.0.0 dist
+node scripts/build-installer.js 1.0.0
+```
+
+产物：`dist/ZhixunAIEmployeeSetup-1.0.0-<随机号>.exe`，并写 `dist/installer-info.json`
+（文件名 / 大小 / sha256 / 构建时间）。把该 exe 与 `智讯AI员工/` 下的物料一起交付即可。
+
 ## 配套服务（services/）
 
 主界面控制台的三个真实链路需要配套小服务，均为零第三方依赖的 Node 服务（Node 18+ 即可），
