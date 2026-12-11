@@ -8,7 +8,7 @@
 |------|------|
 | `zhixun-delivery/` | 交付系统主体（客户端源码、交付中心 :8787、本机业务服务 :8791、更新器、打包脚本） |
 | `zhixun-delivery/local-site/public-app/` | **AI-SUPER-WORKER 构建产物**（智讯超级员工主界面，挂在 `/app/`，根路径与 `/index.html` 自动跳转） |
-| `zhixun-delivery/services/` | 配套服务：远程指令网关（:8788）、微信客服自动回复、常驻调度 worker（:8789），启动说明见 `zhixun-delivery/README.md`「配套服务」节 |
+| `zhixun-delivery/services/` | 配套服务：远程指令网关（:8788）、常驻调度 worker（:8789）、微信客服自动回复（:8793），启动说明见 `zhixun-delivery/README.md`「配套服务」节 |
 | `zhixun-web/` | 轻量品牌联调服务（:3000，接口为空壳） |
 | `智讯AI员工/` | 已打好的 Windows 安装包与交付物料 |
 | `app/` | 客户端资源 |
