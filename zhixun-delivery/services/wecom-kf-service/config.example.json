@@ -1,5 +1,5 @@
 {
-  "port": 8787,
+  "port": 8793,
   "corpId": "ww1234567890abcdef",
   "kfSecret": "微信客服 Secret（应用管理 → 微信客服）",
   "token": "回调 Token（自行生成，服务端与企微后台必须一致）",

@@ -20,9 +20,19 @@ const RELEASE_DIR = path.join(store.DATA_DIR, 'releases')
 
 store.ensure()
 
+// 控制台主界面挂在 http://127.0.0.1:8791，「版本与更新 → 检查更新」要跨源调本服务，
+// 浏览器会先发 OPTIONS 预检；不开 CORS 时按钮永远提示「无法连接」。
+// 只放行无凭据请求（不返回 Access-Control-Allow-Credentials），管理台 Cookie 仍是同源使用。
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-admin-secret'
+}
+
 function json(res, code, body) {
   const payload = JSON.stringify(body)
   res.writeHead(code, {
+    ...CORS_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(payload),
     'Cache-Control': 'no-store'
@@ -37,7 +47,7 @@ function readBody(req) {
     req.on('data', (c) => {
       size += c.length
       if (size > 8 * 1024 * 1024) {
-        reject(new Error('请求体过大'))
+        reject(httpError(413, '请求体过大'))
         req.destroy()
       } else chunks.push(c)
     })
@@ -46,10 +56,18 @@ function readBody(req) {
   })
 }
 
+// 带 status 的错误会被顶层 catch 映射成对应状态码，
+// 否则「客户端发了坏 JSON」会被当成服务端 500 上报。
+function httpError(status, message) {
+  const e = new Error(message)
+  e.status = status
+  return e
+}
+
 async function bodyJson(req) {
   const text = await readBody(req)
   if (!text) return {}
-  try { return JSON.parse(text) } catch { throw new Error('JSON 格式错误') }
+  try { return JSON.parse(text) } catch { throw httpError(400, 'JSON 格式错误') }
 }
 
 function adminSession(req) {
@@ -92,6 +110,7 @@ function serveStatic(res, file, contentType) {
   }
   const stat = fs.statSync(file)
   res.writeHead(200, {
+    ...CORS_HEADERS,
     'Content-Type': contentType || 'application/octet-stream',
     'Content-Length': stat.size
   })
@@ -112,6 +131,13 @@ async function route(req, res) {
   const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   const p = u.pathname
   const method = req.method
+
+  // 跨源预检：控制台（8791）与客户端页面调用本服务时浏览器先发 OPTIONS
+  // 204 按 RFC 7230 不允许带 Content-Length，所以这里只写 CORS 头
+  if (method === 'OPTIONS') {
+    res.writeHead(204, CORS_HEADERS)
+    return res.end()
+  }
 
   // ---------- 客户端接口 ----------
   if (p === '/api/brand' && method === 'GET') {
@@ -402,8 +428,10 @@ async function route(req, res) {
 
 const server = http.createServer((req, res) => {
   route(req, res).catch((e) => {
-    console.error('[zx-server]', e)
-    if (!res.headersSent) json(res, 500, { code: 500, message: e.message || '服务器错误' })
+    // 客户端侧错误（坏 JSON / 请求体过大）回对应状态码，只有真异常才记 error 日志
+    const code = Number(e && e.status) || 500
+    if (code >= 500) console.error('[zx-server]', e)
+    if (!res.headersSent) json(res, code, { code, message: e.message || '服务器错误' })
     else res.end()
   })
 })

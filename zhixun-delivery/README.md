@@ -69,17 +69,16 @@ npm start                            # 或 node src/server.mjs
 node test/run-test.mjs               # 本地自测
 ```
 
-### 2. wecom-kf-service · 微信客服自动回复服务（默认 :8787，需改端口）
+### 2. wecom-kf-service · 微信客服自动回复服务（默认 :8793）
 
-- **干什么**：客户在微信里给「微信客服」发消息 → 按规则回复指定内容或推送 AI 名片小程序；含客户档案同步、高意向提醒。
+- **干什么**：客户在微信里给「微信客服」发消息 → 按规则回复指定内容或推送 AI 名片小程序；含客户档案同步、高意向提醒、控制台单条回复外发（`/api/send`）、黑白名单与群发。
 - **对应控制台**：「客服渠道 / 企微私域」真实链路；控制台「企微客户同步」填服务地址 + 密钥 `adminSecret`。
-- ⚠ **端口冲突**：本服务默认端口 8787 与交付中心（:8787）冲突，在本交付环境里必须改端口——
-  在 `config.json` 里把 `port` 改成空闲端口（如 8793）或启动时设环境变量 `PORT`，控制台里填的服务地址也要对应改。
+- **端口**：默认 **8793**（早期示例写的 8787 与交付中心冲突，已修正）。若你手上的 `config.json` 仍是 8787，请改成空闲端口，控制台里填的服务地址也要对应改。
 - **启动**：
 
 ```bash
 cd services/wecom-kf-service
-cp config.example.json config.json   # 填 corpId / kfSecret / token / encodingAesKey / miniAppId / adminSecret，并把 port 改成空闲端口
+cp config.example.json config.json   # 填 corpId / kfSecret / token / encodingAesKey / miniAppId / adminSecret（port 已是 8793）
 npm start
 node test/run-test.mjs               # 本地自测（mock，不真发消息）
 ```
@@ -103,7 +102,10 @@ node test/run-test.mjs               # 本地自测
 
 ## 品牌与边界
 
-- 产品名：智讯AI员工；公司名：智讯科技
+- 产品名：智讯超级员工；公司名：智讯科技
 - 业务地址默认 `http://127.0.0.1:8791`，交付中心默认 `http://127.0.0.1:8787`
-- 所有密钥通过环境变量传入，不写入项目文件
+- 密钥不入库：配套服务走环境变量或 `config.json`（已在 `.gitignore` 排除），
+  模型通道 Key 只存使用者本机浏览器 `localStorage`，不进备份、不上云
+- 交付中心与三个配套服务都开启了 CORS，控制台主界面（8791）可直接跨源调用；
+  但 CORS 只放行无凭据请求，管理台 Cookie 仍是同源使用，密钥校验（`adminSecret`）不变
 - 如需公网部署，需自行配置 HTTPS 反向代理与正式域名，系统不会主动回连任何外部服务

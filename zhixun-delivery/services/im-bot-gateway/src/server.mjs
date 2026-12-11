@@ -64,7 +64,15 @@ function readBody(req) {
 }
 
 function sendJson(res, status, payload, headers = {}) {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...headers });
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    // 控制台主界面挂在别的端口（如 8791），拉取/回写指令要跨源调本服务，
+    // 不开 CORS 时浏览器预检直接失败，「远程指令」页会一直是空的。
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type, accept, x-admin-secret",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    ...headers,
+  });
   res.end(JSON.stringify(payload));
 }
 
@@ -114,6 +122,18 @@ export function createService({ config, logger = console }) {
   const server = http.createServer(async (req, res) => {
     req._gatewayConfig = config;
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+
+    // 跨源预检：带 x-admin-secret 的请求必然触发预检，先直接放行
+    // 204 按 RFC 7230 不允许带 Content-Length，所以这里只写 CORS 头
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type, accept, x-admin-secret",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      });
+      res.end();
+      return;
+    }
 
     if (url.pathname === "/health") {
       sendJson(res, 200, { ok: true, pending: store.listSince(0, "pending").commands.length });

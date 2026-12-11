@@ -8,9 +8,12 @@
 
 ```bash
 cp config.example.json config.json   # 填入企业的 corpid / 微信客服 Secret / Token / AESKey / 小程序 appid
-npm start                            # 默认 http://127.0.0.1:8787
+npm start                            # 默认 http://127.0.0.1:8793（避开交付中心的 8787）
 node test/run-test.mjs               # 本地全链路自测（mock，不真发消息）
 ```
+
+> ⚠ 端口：示例配置与代码兜底都是 **8793**。早期示例写的 8787 会与交付中心撞端口，已修正；
+> 若你手上的 `config.json` 还是 8787，请改成空闲端口，控制台里填的服务地址也要对应改。
 
 ## 配置项（config.json）
 
@@ -24,7 +27,7 @@ node test/run-test.mjs               # 本地全链路自测（mock，不真发�
 | `miniTitle` / `miniPagePath` | ✅ | 小程序卡片标题与页面路径 |
 | `miniThumbMediaId` | ⬜ | 小程序消息封面图 media_id（企微要求时再配） |
 | `deepseekKey` + `aiFallback` | ⬜ | 规则未命中时用 AI 判断意图，默认关闭 |
-| `adminSecret` | ✅ | 保护 `/api/sync` 与 `/admin/rules`，同时是控制台「企微客户同步」里要填的密钥 |
+| `adminSecret` | ✅ | 保护全部管理接口（`/api/sync`、`/admin/rules`、`/api/send`、`/api/lists`、`/api/intents`、`/api/broadcast`），同时是控制台「企微客户同步」里要填的密钥 |
 | `alertWebhook` | ⬜ | 企微群机器人 webhook 地址：客户阶段跃迁到「报价 / 成交 / 试用」时推送提醒（留空不启用） |
 
 ## 接口
@@ -34,12 +37,21 @@ node test/run-test.mjs               # 本地全链路自测（mock，不真发�
 - `GET /health` — 健康检查
 - `GET /admin/rules` — 查看当前规则与最近 20 条发送记录
 - `GET /api/sync?since=N` — 客户档案 + 对话事件增量拉取（控制台用它做身份打通）
+- `POST /api/send` — **单条客服回复外发** `{external_userid, open_kfid, content}`：控制台「转人工工作台 / 客服渠道」的人工回复经微信客服通道发给指定客户；MOCK 模式只记录不真发
+- `GET /api/lists` / `POST /api/lists` — 黑/白名单读写（群发门禁 + 自动回复黑名单跳过）
+- `GET /api/intents` / `POST /api/intents` — 高意向阶段跃迁事件读取与清空
+- `POST /api/broadcast` — 群发（主动激活）`{recipients, content}`，按名单门禁逐条发送
 
-两个管理接口都用 `adminSecret` 鉴权，**推荐走请求头**（密钥不进 URL，避免落到浏览器历史与网关访问日志）：
+除企微回调外，全部管理接口都用 `adminSecret` 鉴权，**推荐走请求头**（密钥不进 URL，避免落到浏览器历史与网关访问日志）：
 
 ```bash
 curl -H "x-admin-secret: 你的adminSecret" "https://你的域名/api/sync?since=0"
+curl -H "x-admin-secret: 你的adminSecret" -H "Content-Type: application/json" \
+     -d '{"external_userid":"oXXX","open_kfid":"wkXXX","content":"您好"}' https://你的域名/api/send
 ```
+
+所有接口都已开启 CORS（`Access-Control-Allow-Origin: *` + OPTIONS 预检），
+控制台主界面挂在别的端口（默认 8791）也能直接拉取与外发，不会再被浏览器跨域拦截。
 
 为兼容旧调用方式，`?secret=xxx` 查询参数仍然有效。
 
@@ -73,7 +85,7 @@ curl -H "x-admin-secret: 你的adminSecret" "https://你的域名/api/sync?since
 要求 Node 18+（依赖内置 fetch，无第三方包）。
 
 ```bash
-PORT=8787 node src/server.mjs
+PORT=8793 node src/server.mjs
 ```
 
 - 需要公网 HTTPS 地址：把 `https://你的域名/wecom/callback` 填到企微「微信客服 → 接收消息服务器配置」
@@ -82,6 +94,7 @@ PORT=8787 node src/server.mjs
 
 ## 已知限制
 
-- 只处理客户发送的文本消息（image/voice 等暂不回复）
-- 群发主动推送不在本服务范围（企微限制每客户每月 4 条，需员工确认）
+- 只回复客户发送的**文本**消息；图片/语音/附件只入档留痕，不自动回复
+- 群发（`/api/broadcast`）走企微官方「主动激活」通道，受企微每客户每月 4 条限制，需员工身份确认；
+  未配 `contactSecret` + `broadcastSender` 时走 MOCK 演示，只记录不真发
 - 会话存档（读客户私聊内容）需要额外付费开通，未接入

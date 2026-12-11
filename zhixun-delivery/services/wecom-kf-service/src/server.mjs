@@ -265,6 +265,18 @@ export function createService({ config, rules, logger = console }) {
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+
+    // 控制台主界面挂在别的端口（如 8791），拉规则/看健康度/发回复都要跨源调本服务。
+    // 统一在这里下发 CORS 头，覆盖 /health、/admin/rules 与下面所有 /api/*。
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Headers", "content-type, accept, x-admin-secret");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
     if (url.pathname === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ ok: true, mock: config.mock, rules: rules.length }));
@@ -420,6 +432,47 @@ export function createService({ config, rules, logger = console }) {
       const payload = customers.since(Number.isFinite(since) ? since : 0);
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ ok: true, ...payload }));
+      return;
+    }
+
+    // 单条客服回复外发：控制台「转人工工作台 / 客服渠道」的人工回复，
+    // 通过微信客服通道发给指定客户。前端约定：{external_userid, open_kfid, content}
+    // 成功回 {ok:true, mock}，失败回 {ok:false, error}（404 表示本接口未实现）。
+    if (url.pathname === "/api/send") {
+      if (!adminAuthorized(req, url)) {
+        res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "forbidden" }));
+        return;
+      }
+      if (req.method !== "POST") {
+        res.writeHead(405, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: "method not allowed" }));
+        return;
+      }
+      try {
+        const body = JSON.parse((await readBody(req)) || "{}");
+        const externalUserId = String(body.external_userid ?? "").trim();
+        const openKfid = String(body.open_kfid ?? "").trim();
+        const content = String(body.content ?? "").trim();
+        if (!externalUserId || !openKfid || !content) {
+          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: "缺少 external_userid / open_kfid / content" }));
+          return;
+        }
+        const r = await client.sendText({ externalUserId, openKfid, content });
+        logger.info(`客服回复已外发 → ${externalUserId}（${content.slice(0, 30)}）`);
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ ok: true, mock: client.mock, msgid: r.msgid ?? "" }));
+      } catch (error) {
+        const raw = error instanceof Error ? error.message : String(error);
+        // 网络类失败原文是 "fetch failed"，对使用者没有信息量，补上可执行的下一步
+        const friendly =
+          raw === "fetch failed"
+            ? `无法连接企业微信接口 qyapi.weixin.qq.com${error?.cause?.code ? `（${error.cause.code}）` : ""}：检查本机网络，或在 config.json 里把 mock 设为 true 走演示模式`
+            : raw;
+        res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: friendly }));
+      }
       return;
     }
 
