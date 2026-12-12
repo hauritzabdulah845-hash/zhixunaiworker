@@ -14,6 +14,11 @@ const exe = process.argv[2] || path.join(ROOT, 'runtime', 'ZhixunAIEmployee.exe'
 const version = process.argv[3] || '1.0.0'
 const icon = path.join(ROOT, 'runtime', 'resources', 'app-icon.ico')
 
+// rcedit 只带 Windows 版二进制，非 Windows 上必定失败，先给出明确原因。
+if (process.platform !== 'win32') {
+  throw new Error('PE 资源重写只能在 Windows 上执行：rcedit 只有 Windows 二进制，当前平台是 ' + process.platform)
+}
+
 if (!fs.existsSync(exe)) throw new Error('找不到可执行文件：' + exe)
 if (!fs.existsSync(icon)) throw new Error('找不到品牌图标：' + icon)
 

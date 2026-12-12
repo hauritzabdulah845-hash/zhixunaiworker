@@ -8,6 +8,11 @@
 //  2. 用 rcedit 重写主程序 PE 版本资源与图标，清除二进制里原厂商的产品名/公司名
 //  3. 生成安装脚本、卸载脚本与 HKCU 卸载注册表项，使「程序和功能」里显示为智讯AI员工
 //  4. 用 7-Zip 自解压包封装；官方 SFX 模块不自动执行脚本，解压后运行 install.cmd 完成安装
+//
+// 前置条件（必须在 Windows 上执行，见下方预检清单）：
+//  - runtime/ZhixunAIEmployee.exe（被 .gitignore 的 *.exe 排除，需本机补入，三种获取方式见预检输出）
+//  - 7-Zip：环境变量 ZX_7Z 指向 7z.exe，或装在默认位置 / PATH 里
+//  - 依赖已安装：cd zhixun-delivery && npm install
 
 const fs = require('node:fs')
 const path = require('node:path')
@@ -19,13 +24,39 @@ const ROOT = path.resolve(__dirname, '..')
 const VERSION = process.argv[2] || '1.0.0'
 const RUNTIME_SRC = path.join(ROOT, 'runtime')
 const MAIN_EXE = 'ZhixunAIEmployee.exe'
-const SEVENZIP = 'C:/Temp/dyre/7zipfull/7z.exe'
 const ASAR_CLI = path.join(ROOT, 'node_modules', 'asar', 'bin', 'asar.js')
 const BUILD = path.join(os.tmpdir(), 'zx-ai-employee-' + crypto.randomBytes(4).toString('hex'))
 const APP = path.join(BUILD, 'app')
 const ASAR_STAGE = path.join(BUILD, 'asarsrc')
 const OUT_EXE = path.join(BUILD, 'output', 'ZhixunAIEmployeeSetup.exe')
 const DIST = path.join(ROOT, 'dist')
+const IS_WIN = process.platform === 'win32'
+
+// 7-Zip 定位：原先写死 C:/Temp/dyre/7zipfull/7z.exe，换台机器就构建不了。
+// 现在按 环境变量 → 历史路径（兼容旧机器）→ 常见安装位置 → PATH 依次找。
+function findSevenZip() {
+  const env = String(process.env.ZX_7Z || process.env.SEVENZIP || '').trim()
+  if (env) return { cmd: env, where: '环境变量 ZX_7Z/SEVENZIP' }
+  const legacy = 'C:/Temp/dyre/7zipfull/7z.exe'
+  const candidates = [
+    legacy,
+    'C:/Program Files/7-Zip/7z.exe',
+    'C:/Program Files (x86)/7-Zip/7z.exe',
+    path.join(os.homedir(), 'scoop/apps/7zip/current/7z.exe')
+  ]
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return { cmd: c, where: c === legacy ? '历史路径（旧开发机）' : '默认安装位置' }
+  }
+  for (const dir of String(process.env.PATH || '').split(path.delimiter)) {
+    if (!dir) continue
+    for (const name of ['7z.exe', '7z', '7za.exe', '7za']) {
+      const p = path.join(dir, name)
+      if (fs.existsSync(p)) return { cmd: p, where: 'PATH' }
+    }
+  }
+  return { cmd: '', where: '' }
+}
+const SEVENZIP = findSevenZip()
 
 function die(msg) { console.error('[构建失败] ' + msg); process.exit(1) }
 function ensure(p) { fs.mkdirSync(p, { recursive: true }) }
@@ -43,10 +74,57 @@ function copyDir(src, dest) {
 }
 
 console.log('[step0] 脚本启动')
-if (!fs.existsSync(path.join(RUNTIME_SRC, MAIN_EXE))) die('找不到干净运行时：' + path.join(RUNTIME_SRC, MAIN_EXE))
-if (!fs.existsSync(SEVENZIP)) die('找不到 7-Zip：' + SEVENZIP)
-if (!fs.existsSync(ASAR_CLI)) die('缺少 asar 依赖')
-if (!fs.existsSync(path.join(ROOT, 'scripts', 'sanitize-runtime.mjs'))) die('缺少主程序资源清理脚本')
+
+// ---- 预检：一次性列出全部缺失项，避免「改一处、跑一次、只报第一个错」 ----
+const problems = []
+if (!IS_WIN) {
+  problems.push(
+    '当前平台是 ' + process.platform + '，安装包只能在 Windows 上构建：' +
+    'sanitize 步骤要用 rcedit 改 PE 版本资源（Windows exe），' +
+    '7-Zip 的 -sfx 也需要 Windows 自解压模块。')
+}
+const mainExe = path.join(RUNTIME_SRC, MAIN_EXE)
+if (!fs.existsSync(mainExe)) {
+  problems.push(
+    '缺少干净运行时主程序：' + mainExe + '\n' +
+    '      （.gitignore 的 *.exe 规则使它永不入库，必须在本机补入。三种获取方式任选其一：）\n' +
+    '      A. 从已安装的客户端拷贝  %LOCALAPPDATA%\\Programs\\ZhixunAIEmployee\\' + MAIN_EXE + '\n' +
+    '      B. 从旧安装包解出        7z x ZhixunAIEmployeeSetup-*.exe  →  app\\' + MAIN_EXE + '\n' +
+    '      C. 最干净的做法：下载官方 electron-v<版本>-win32-x64.zip，把 electron.exe 改名为 ' + MAIN_EXE + '\n' +
+    '         （品牌由 sanitize-runtime.mjs 用 rcedit 重写，不带任何第三方厂商信息）')
+}
+if (!SEVENZIP.cmd) {
+  problems.push(
+    '找不到 7-Zip。任选其一：设置环境变量 ZX_7Z 指向 7z.exe（如 set ZX_7Z=C:\\Program Files\\7-Zip\\7z.exe），' +
+    '或安装 7-Zip 到默认位置，或把 7z 所在目录加进 PATH。')
+}
+if (!fs.existsSync(ASAR_CLI)) {
+  problems.push('缺少 asar 依赖：在 zhixun-delivery 目录执行 npm install（或 npm i --no-save asar）。')
+}
+if (!fs.existsSync(path.join(ROOT, 'scripts', 'sanitize-runtime.mjs'))) {
+  problems.push('缺少 scripts/sanitize-runtime.mjs（主程序资源清理脚本）。')
+}
+if (!fs.existsSync(path.join(ROOT, 'client', 'src', 'main', 'index.js')) ||
+    !fs.existsSync(path.join(ROOT, 'client', 'src', 'preload', 'index.js'))) {
+  problems.push('缺少 client/src/main 或 client/src/preload 下的客户端源码。')
+}
+if (!fs.existsSync(path.join(ROOT, 'updater', 'zx-updater.js'))) {
+  problems.push('缺少 updater/zx-updater.js（更新器，会打进 app.asar）。')
+}
+if (!fs.existsSync(path.join(RUNTIME_SRC, 'resources', 'app-icon.ico'))) {
+  problems.push('缺少 runtime/resources/app-icon.ico（品牌图标，sanitize 与桌面快捷方式都要用）。')
+}
+if (!fs.existsSync(path.join(DIST, 'brand-config.json'))) {
+  problems.push('缺少 dist/brand-config.json：先跑 node scripts/pack.js ' + VERSION + ' dist')
+}
+
+if (problems.length) {
+  console.error('[构建失败] 预检未通过，需先补齐以下 ' + problems.length + ' 项：\n')
+  problems.forEach((p, i) => console.error('  ' + (i + 1) + '. ' + p + '\n'))
+  console.error('补齐后重新执行：node scripts/build-installer.js ' + VERSION)
+  process.exit(1)
+}
+console.log('[step0] 预检通过 ｜ 7-Zip：' + SEVENZIP.cmd + '（' + SEVENZIP.where + '）')
 
 ensure(APP); ensure(ASAR_STAGE); ensure(path.dirname(OUT_EXE)); ensure(DIST)
 
@@ -150,10 +228,14 @@ fs.writeFileSync(sfxConf, [
 ].join('\r\n') + '\r\n', 'utf-8')
 
 // 6. 构建自解压安装包
-const r = spawnSync(SEVENZIP,
+const r = spawnSync(SEVENZIP.cmd,
   ['a', '-sfx', '-y', '-mx=5', OUT_EXE, 'install.cmd', '7zsfx.conf', 'register.ps1', 'uninstall.cmd', 'app'],
   { encoding: 'utf-8', cwd: BUILD, windowsHide: true, timeout: 600000 })
-if (!fs.existsSync(OUT_EXE)) die('7-Zip 未生成安装包：' + (r.stderr || r.stdout || 'exit=' + r.status))
+if (!fs.existsSync(OUT_EXE)) {
+  const detail = r.error ? String(r.error.message) : (r.stderr || r.stdout || 'exit=' + r.status)
+  die('7-Zip 未生成安装包（命令：' + SEVENZIP.cmd + '）：' + detail +
+      '\n  若命令不对，用 set ZX_7Z=C:\\Program Files\\7-Zip\\7z.exe 指定后重跑。')
+}
 
 // 7. 交付到 dist，并写指纹
 const buildId = crypto.randomBytes(3).toString('hex')
