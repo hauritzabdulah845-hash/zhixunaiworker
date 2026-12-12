@@ -12,6 +12,9 @@ const https = require('node:https')
 // AI-SUPER-WORKER 构建产物（智讯超级员工主界面，hash 路由，挂在 /app/ 下）
 const APP_PUBLIC = path.join(__dirname, 'public-app')
 const PORT = Number(process.env.ZX_SITE_PORT || 8791)
+// 默认仅本机监听（127.0.0.1）；需要公网部署时用 ZX_SITE_HOST 显式指定并套 HTTPS 反向代理。
+// 与交付中心 ZX_HOST 同源设计。
+const HOST = process.env.ZX_SITE_HOST || '127.0.0.1'
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -117,8 +120,8 @@ function route(req, res) {
   res.end('not found')
 }
 
-http.createServer(handler).listen(PORT, '127.0.0.1', () => {
-  console.log(`[智讯超级员工·纯本地] http://127.0.0.1:${PORT}`)
+http.createServer(handler).listen(PORT, HOST, () => {
+  console.log(`[智讯超级员工·纯本地] http://${HOST}:${PORT}`)
   console.log(`主界面：${APP_PUBLIC}（/app/，根路径自动跳转）`)
 })
 
@@ -127,7 +130,7 @@ const certFile = path.join(__dirname, 'certs', 'cert.pem')
 const keyFile = path.join(__dirname, 'certs', 'key.pem')
 if (fs.existsSync(certFile) && fs.existsSync(keyFile)) {
   https.createServer({ cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }, handler)
-    .listen(PORT + 1, '127.0.0.1', () => console.log(`[智讯超级员工·纯本地] https://127.0.0.1:${PORT + 1}`))
+    .listen(PORT + 1, HOST, () => console.log(`[智讯超级员工·纯本地] https://${HOST}:${PORT + 1}`))
 } else {
   console.warn(`[智讯超级员工] 未找到 certs/key.pem，已跳过 HTTPS ${PORT + 1}（走 HTTP ${PORT}；客户端默认也连 HTTP ${PORT}）`)
   console.warn(`[智讯超级员工] 需要 HTTPS 时自行生成：openssl req -x509 -newkey rsa:2048 -nodes -keyout certs/key.pem -out certs/cert.pem -days 3650 -subj "/CN=127.0.0.1"`)

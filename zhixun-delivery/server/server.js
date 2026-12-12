@@ -13,7 +13,8 @@ const releases = require('./lib/releases')
 
 const HOST = process.env.ZX_HOST || '127.0.0.1'
 const PORT = Number(process.env.ZX_PORT || 8787)
-// 首次登录默认口令：仅在 admin.passwordHash 未设置时兜底，登录后应在管理台改掉。
+// 历史上推出的硬编码弱口令：仅用于「仍在使用默认口令」告警与拒绝重复设置，
+// 不再作为登录兜底哈希。首次启动的初始口令见 ensureInitialPassword()。
 const DEFAULT_ADMIN_PASSWORD = 'zhixun@2026'
 const PUBLIC_DIR = path.join(__dirname, 'public')
 const RELEASE_DIR = path.join(store.DATA_DIR, 'releases')
@@ -80,6 +81,35 @@ function adminSession(req) {
   return (payload.ep || 0) === (store.collection('admin').sessionEpoch || 0)
 }
 
+// 登录失败限流：同一 IP 15 分钟内失败 5 次锁定 15 分钟（对标客户 lky 站标准）
+const LOGIN_FAILS = new Map() // ip -> { count, firstAt, lockedUntil }
+const LOGIN_MAX_FAILS = 5
+const LOGIN_WINDOW_MS = 15 * 60 * 1000
+
+function clientIp(req) {
+  if (process.env.TRUST_PROXY !== '0') {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+    if (xff) return xff
+  }
+  return (req.socket && req.socket.remoteAddress) || 'unknown'
+}
+
+function loginLockedMinutes(ip) {
+  const rec = LOGIN_FAILS.get(ip)
+  if (!rec || !rec.lockedUntil) return 0
+  const remain = rec.lockedUntil - Date.now()
+  return remain > 0 ? Math.ceil(remain / 60000) : 0
+}
+
+function recordLoginFail(ip) {
+  const now = Date.now()
+  let rec = LOGIN_FAILS.get(ip)
+  if (!rec || now - rec.firstAt > LOGIN_WINDOW_MS) rec = { count: 0, firstAt: now, lockedUntil: 0 }
+  rec.count += 1
+  if (rec.count >= LOGIN_MAX_FAILS) rec.lockedUntil = now + LOGIN_WINDOW_MS
+  LOGIN_FAILS.set(ip, rec)
+}
+
 // 是否仍在使用默认口令（未设置哈希，或哈希与默认口令匹配）。
 // checkPassword 走 scrypt，按哈希值缓存结果，避免每次查状态都重算。
 let defaultPwdCache = { hash: null, value: true }
@@ -89,6 +119,30 @@ function isDefaultPassword() {
     defaultPwdCache = { hash, value: !hash || auth.checkPassword(DEFAULT_ADMIN_PASSWORD, hash) }
   }
   return defaultPwdCache.value
+}
+
+// 首次启动（无管理员密码哈希时）：
+//  - 若设置了 ZX_ADMIN_INITIAL_PASSWORD（≥10 位、含字母和数字）——用它作初始口令
+//  - 否则——生成随机初始口令，启动时只显示一次
+// 返回 { password, source: 'env' | 'random' }；已有哈希时返回 null。
+function ensureInitialPassword() {
+  const admin = store.collection('admin')
+  if (admin.passwordHash) return null
+  const envVal = String(process.env.ZX_ADMIN_INITIAL_PASSWORD || '').trim()
+  let password, source
+  if (envVal) {
+    if (envVal.length < 10 || !/[A-Za-z]/.test(envVal) || !/\d/.test(envVal)) {
+      throw new Error('ZX_ADMIN_INITIAL_PASSWORD 至少 10 位，且需包含字母和数字')
+    }
+    password = envVal
+    source = 'env'
+  } else {
+    password = crypto.randomBytes(16).toString('base64url')
+    source = 'random'
+  }
+  admin.passwordHash = auth.hashPassword(password)
+  store.save('admin')
+  return { password, source }
 }
 
 function requireAdmin(req, res) {
@@ -192,14 +246,20 @@ async function route(req, res) {
 
   // ---------- 管理接口 ----------
   if (p === '/api/admin/login' && method === 'POST') {
+    const ip = clientIp(req)
+    const locked = loginLockedMinutes(ip)
+    if (locked > 0) {
+      return json(res, 429, { code: 429, message: `登录失败次数过多，请 ${locked} 分钟后再试` })
+    }
     const b = await bodyJson(req)
     const admin = store.collection('admin')
-    const hash = admin.passwordHash || auth.hashPassword(DEFAULT_ADMIN_PASSWORD)
-    if (!admin.passwordHash) {
-      admin.passwordHash = hash
-      store.save('admin')
+    const hash = admin.passwordHash
+    if (!hash) {
+      // 首次启动已在启动块完成初始口令初始化；若运行中被意外删除则明确报错
+      return json(res, 500, { code: 500, message: '管理员密钥未初始化，请重启交付中心' })
     }
     if (auth.checkPassword(b.password || '', hash)) {
+      LOGIN_FAILS.delete(ip)
       const token = auth.sign({ role: 'admin', ep: admin.sessionEpoch || 0, iat: Date.now() })
       res.writeHead(200, {
         'Set-Cookie': `zx_admin=${token}; HttpOnly; SameSite=Lax; Path=/`,
@@ -207,6 +267,7 @@ async function route(req, res) {
       })
       return res.end(JSON.stringify({ code: 0, data: { ok: true } }))
     }
+    recordLoginFail(ip)
     return json(res, 401, { code: 401, message: '口令错误' })
   }
 
@@ -214,7 +275,10 @@ async function route(req, res) {
     if (!requireAdmin(req, res)) return
     const b = await bodyJson(req)
     const admin = store.collection('admin')
-    const hash = admin.passwordHash || auth.hashPassword(DEFAULT_ADMIN_PASSWORD)
+    const hash = admin.passwordHash
+    if (!hash) {
+      return json(res, 500, { code: 500, message: '管理员密钥未初始化，请重启交付中心' })
+    }
     if (!auth.checkPassword(b.currentPassword || '', hash)) {
       return json(res, 401, { code: 401, message: '当前口令错误' })
     }
@@ -436,9 +500,29 @@ const server = http.createServer((req, res) => {
   })
 })
 
+let init = null
+try {
+  init = ensureInitialPassword()
+} catch (e) {
+  console.error(`[智讯交付中心] 初始口令初始化失败: ${e.message}`)
+  console.error('[智讯交付中心] 请修正 ZX_ADMIN_INITIAL_PASSWORD 后重启。')
+  process.exit(1)
+}
+
 server.listen(PORT, HOST, () => {
-  const initial = isDefaultPassword() ? 'zhixun@2026（仍是默认口令，请尽快在管理台修改）' : '(已设置)'
   console.log(`[智讯交付中心] http://${HOST}:${PORT}/admin`)
-  console.log(`[智讯交付中心] 管理口令: ${initial}`)
+  if (init) {
+    if (init.source === 'env') {
+      console.log('[智讯交付中心] 管理口令: 已使用 ZX_ADMIN_INITIAL_PASSWORD 作为初始口令')
+    } else {
+      console.log('[智讯交付中心] 随机初始口令（不会再次显示）：')
+      console.log(`  ${init.password}`)
+      console.log('[智讯交付中心] 请立即登录管理台修改此口令，并删除对应 ZX_ADMIN_INITIAL_PASSWORD（如已设置）。')
+    }
+  } else if (isDefaultPassword()) {
+    console.log('[智讯交付中心] 管理口令: （仍在使用已知弱口令，请尽快在管理台修改）')
+  } else {
+    console.log('[智讯交付中心] 管理口令: (已设置)')
+  }
   console.log(`[智讯交付中心] 数据目录: ${store.DATA_DIR}`)
 })
