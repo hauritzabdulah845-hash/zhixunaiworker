@@ -6,7 +6,10 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 
-const DATA_DIR = path.join(__dirname, '..', 'data')
+// 默认 {server}/data；测试/隔离部署可用 ZX_DATA_DIR 指向其他目录（该目录下的运行数据不入库）。
+const DATA_DIR = process.env.ZX_DATA_DIR
+  ? path.resolve(process.env.ZX_DATA_DIR)
+  : path.join(__dirname, '..', 'data')
 
 const DEFAULTS = {
   tenants: [],
