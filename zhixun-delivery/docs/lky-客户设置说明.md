@@ -6,6 +6,21 @@
 
 ---
 
+## GEO 审计（2026-12-12，本机 scratch 实例实测）
+
+lky GEO 版块已实测通过（零依赖 Node 站点，本机 13973 临时实例 + 96/96 单测全过）：
+
+- ✅ `/llms.txt` / `/sitemap.xml` / `/robots.txt` / `/insights` / `/download` / `/admin` / `/` 全部 200
+- ✅ 首页 JSON-LD 图表（WebSite/Organization/SoftwareApplication/FAQPage/Person）完整
+- ✅ GEO 文章页有 Article JSON-LD + FAQ 结构
+- ✅ LLM 专用 robots（GPTBot / PerplexityBot / DeepSeekBot / Bytespider / OAI-SearchBot / Baidu）全允许
+- ✅ 登录流程：随机初始口令 → 首次登录 200；失败 5 次锁定 15 分钟 → 429
+- ✅ GEO 抓取自检页（实时预览 llms.txt + sitemap）可达
+
+⚠️ 需客户核对：llms.txt / sitemap 顶部「官方下载页（备用）」指向第二个域名 `https://live.bfjzs.com/download`——如这是遗留/测试链接，应改成客户正式下载页或删除；否则 AI 引擎会把它当作官方入口。
+
+AI 员工 GEO 工作台（SPA「GEO 工作台」）注意：体检/周期监测会调用模型通道（localStorage 自定义通道）——目前构建是 VITE_LOCAL_MODE，平台默认通道禁用，**未配置客户自定义通道前，监测不会产出真实数据**；配置路径见「三、主界面待填」。
+
 ## 一、已完成（2026-12-12）
 
 | # | 项 | 状态 |
